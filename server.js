@@ -3,6 +3,8 @@
 // OJO: arrancarlo con un .env real programa el envío diario y puede mandar notificaciones push reales. Las pruebas no lo ejecutan.
 require('dotenv').config();
 
+// El preset Express de Vercel busca la entrada que importa express: sin esta línea no crea la función del servidor.
+require('express');
 const cron = require('node-cron');
 const webPush = require('web-push');
 const { createClient } = require('@supabase/supabase-js');
