@@ -7,7 +7,7 @@
     "dev:borradores": "node tools/dev-static.mjs --borradores",
     "dev:carta": "node tools/dev-static.mjs --privado --borradores",
     "start": "node server.js",
-    "build": "node tools/build-css.mjs && node tools/sync-icons.mjs && node tools/build-site.mjs",
+    "build:todo": "node tools/build-css.mjs && node tools/sync-icons.mjs && node tools/build-site.mjs",
     "build:css": "node tools/build-css.mjs",
     "build:site": "node tools/build-site.mjs",
     "check": "node tools/check.mjs",

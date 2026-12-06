@@ -27,7 +27,8 @@ para instalaciones antiguas.
 
 ## Backend (Vercel)
 
-`vercel.json`: cron diario, `buildCommand: ""` (no compilar: la raíz sigue desplegándose como antes) y redirección de `/data/*`.
+`vercel.json`: cron diario y redirección de `/data/*`. Sin `buildCommand` y sin script `build` en `package.json` (el preset Express de Vercel
+instala dependencias y crea la función a partir de `server.js`; un `buildCommand: ""` le hacía publicar solo archivos, sin servidor).
 `.vercelignore` excluye grabaciones, borradores, documentos, pruebas, herramientas, originales y archivo. `data/` se deja subir a propósito:
 sin Supabase configurado el backend lee de ahí las suscripciones.
 

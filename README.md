@@ -29,7 +29,7 @@ npm run dev          # vista previa local y segura en http://localhost:4173/
 | `npm run test:e2e` | Pruebas en Chrome con datos y red simulados (una a una; `-- home letters` para algunas; `-- --shots` capturas) |
 | `npm run verify:content` | Los 603 textos históricos siguen idénticos |
 | `npm run verify:chapter-two` | Revisión de los borradores del segundo año |
-| `npm run build` | CSS e iconos al día y sitio publicable en `dist/site/` (no publica nada) |
+| `npm run build:todo` | CSS e iconos al día y sitio publicable en `dist/site/` (no publica nada). No se llama `build` a propósito: Vercel lo ejecutaría al desplegar el servidor |
 | `npm run build:css` / `npm run build:site` | Solo una de las dos partes |
 | `npm run package:source` | ZIP limpio del código en `dist/` (`-- --sin-fotos`, `-- --dry-run`) |
 | `npm run clean:artifacts` | Borra salidas generadas de `.artifacts/` (solo carpetas creadas por las pruebas; nunca `keep/`) |
