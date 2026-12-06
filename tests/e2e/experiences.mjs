@@ -18,7 +18,7 @@ try {
     await pg.viewport(w, h, { dpr: 1, mobile });
     await pg.goto('/#/experiencias');
     await pg.waitFor(`document.querySelector('.ex-list .zg-row')`, 25000);
-    t(`[${tag}] lista: conserva las dos filas existentes`, (await ev(`document.querySelectorAll('.ex-list .zg-row').length`)) === 2, await ev(`document.querySelectorAll('.ex-list .zg-row').length`));
+    t(`[${tag}] lista: las dos filas existentes y la carta de bienvenida (activa)`, (await ev(`document.querySelectorAll('.ex-list .zg-row').length`)) === 3, await ev(`document.querySelectorAll('.ex-list .zg-row').length`));
     t(`[${tag}] la vista de prueba NO aparece sin ?prueba=1`, !(await ev(`!!document.querySelector('.ex-test')`)));
     t(`[${tag}] sin desbordamiento horizontal`, (await overflow()) <= 0, await overflow());
     await shot(pg, `${tag}-1-lista`);
@@ -92,7 +92,7 @@ try {
   await pg.goto('/#/experiencias?prueba=1&exp=cumple-2027');
   await pg.sleep(800);
   t('un id desconocido no abre nada', !(await ev(`!!document.querySelector('.ex-stage')`)));
-  t('sin llamadas a una tabla de visualizaciones (sincronización apagada)', !(pg.requests || []).some((r) => /experience_views/.test(r.url || r)));
+  t('lo visto en la cuenta solo se lee: la prueba ficticia no escribe en experience_views', !pg.writes().some((r) => /experience_views/.test(r.path)), JSON.stringify(pg.writes().map((r) => r.path)));
 
   t('consola limpia', pg.consoleLog.filter((c) => !/Failed to load resource/.test(c.text)).length === 0, JSON.stringify(pg.consoleLog.slice(0, 3)));
 } finally { await pg.close(); }

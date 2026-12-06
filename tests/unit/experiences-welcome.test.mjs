@@ -30,18 +30,17 @@ test('la vista previa de bienvenida es ficticia, sin voz, no registra y solo se 
   assert.equal(findExperience('prueba-bienvenida'), null);
   assert.ok(findExperience('prueba-bienvenida', { includeTest: true }));
   assert.ok(!listExperiences().some((e) => e.id === 'prueba-bienvenida'), 'no sale en la lista normal');
-  assert.ok(EXPERIENCES.every((e) => e.status === STATUS.test || e.status === STATUS.inactive), 'ninguna experiencia real está activada');
+  assert.deepEqual(EXPERIENCES.filter((e) => e.status !== STATUS.test && e.status !== STATUS.inactive).map((e) => e.id), ['carta-bienvenida'], 'solo la carta real está activada');
 });
 
-test('la carta real está definida pero INACTIVA: sin contenido en el repositorio, sin abrirse y sin bienvenida configurada', async () => {
-  assert.equal(WELCOME_LETTER.status, STATUS.inactive);
+test('la carta real está ACTIVA (5-dic-2026) sin ningún contenido en el repositorio: el guion privado dice para quién es', async () => {
+  assert.equal(WELCOME_LETTER.status, STATUS.active);
   assert.ok(validateExperience(WELCOME_LETTER).ok);
   assert.deepEqual(Object.keys(WELCOME_LETTER).sort(), ['id', 'kind', 'privateContent', 'status', 'summary', 'title'], 'ni texto, ni voz, ni fotos');
-  assert.equal(isOpenable(WELCOME_LETTER, { today: '2099-01-01', includeTest: true }), false);
-  assert.equal(experienceState(WELCOME_LETTER), STATES.draft);
-  assert.equal(experienceState({ ...WELCOME_LETTER, status: STATUS.active }), STATES.activated, 'activada, su contenido se comprueba al abrirla');
-  assert.equal(WELCOME_ID, null);
-  await assert.rejects(loadDefinition(WELCOME_LETTER), /todavía no está activado/);
+  assert.equal(isOpenable(WELCOME_LETTER, { today: '2026-12-06' }), true);
+  assert.equal(experienceState(WELCOME_LETTER), STATES.activated, 'activada, su contenido se comprueba al abrirla');
+  assert.equal(experienceState({ ...WELCOME_LETTER, status: STATUS.inactive }), STATES.draft);
+  assert.equal(WELCOME_ID, 'carta-bienvenida');
   await assert.rejects(loadDefinition(PREVIEW_EXPERIENCE, { loc: { hostname: 'zamge.example', search: '?previa=carta' } }), /solo existe en este equipo/);
 });
 
@@ -50,6 +49,7 @@ test('bienvenida: se abre sola solo la primera vez; después la espera el aviso 
   assert.equal(welcomePlan({ seen: false, done: false, offered: true }), 'banner', 'la cerró sin abrir el sobre: no se le vuelve a imponer');
   assert.equal(welcomePlan({ seen: true, done: false, offered: false }), 'banner');
   assert.equal(welcomePlan({ seen: true, done: true, offered: false }), 'banner');
+  assert.equal(welcomePlan({ seen: false, done: false, offered: false, role: 'author' }), 'banner', 'a quien la grabó nunca se le abre sola');
   const rec = createViewRecord({ storage: memStorage() });
   assert.equal(rec.wasOffered('u1', 'carta-previa'), false);
   assert.equal(rec.offer('u1', 'carta-previa'), true);
@@ -61,14 +61,28 @@ test('bienvenida: se abre sola solo la primera vez; después la espera el aviso 
 });
 
 test('aviso de Inicio: cada estado dice lo que de verdad está guardado', () => {
-  assert.deepEqual(bannerView(), { state: 'new', cta: 'Abrir mi carta', line: 'Tiene mi voz. Ábrela cuando quieras.', ratio: 0 });
+  assert.deepEqual(bannerView(), { title: 'Una carta para ti ♡', canRead: false, state: 'new', cta: 'Abrir mi carta', line: 'Tiene mi voz. Ábrela cuando quieras.', ratio: 0 });
   const mid = bannerView({ seen: true, positionMs: 103400, durationMs: 1365600 });
-  assert.deepEqual([mid.state, mid.cta, mid.line], ['progress', 'Continuar mi carta', '01:43 de 22:45']);
+  assert.deepEqual([mid.state, mid.cta, mid.line], ['progress', 'Continuar escuchando', '01:43 de 22:45']);
+  assert.equal(mid.canRead, false, 'a quien la recibe, leerla se ofrece después de escucharla');
   assert.ok(mid.ratio > 0.07 && mid.ratio < 0.08);
   assert.deepEqual([bannerView({ seen: true }).line, bannerView({ seen: true }).ratio], ['La dejaste justo al comenzar.', 0], 'sin tiempos guardados no se inventa avance');
   const done = bannerView({ seen: true, done: true, positionMs: 0, durationMs: 1365600 });
   assert.deepEqual([done.state, done.cta, done.line, done.ratio], ['done', 'Volver a escuchar', 'Ya la escuchaste completa.', 0]);
   assert.equal(bannerView({ seen: true, done: true, positionMs: 60000, durationMs: 1365600 }).line, 'Escuchándola otra vez: 01:00 de 22:45');
+  assert.equal(done.canRead, true);
+});
+
+test('aviso de Inicio para quien la grabó: «Nuestra carta especial», su propio avance y leerla cuando quiera', () => {
+  const fresh = bannerView({ role: 'author' });
+  assert.deepEqual([fresh.title, fresh.state, fresh.cta, fresh.canRead], ['Nuestra carta especial', 'new', 'Escuchar nuestra carta', true]);
+  const mid = bannerView({ role: 'author', seen: true, positionMs: 60000, durationMs: 1365600 });
+  assert.deepEqual([mid.state, mid.cta, mid.line], ['progress', 'Continuar escuchando', '01:00 de 22:45']);
+  // Los registros son por cuenta: lo que escucha quien la grabó no toca lo de quien la recibe.
+  const rec = createViewRecord({ storage: memStorage() });
+  rec.saveProgress('autor', 'carta-bienvenida', { positionMs: 500000, durationMs: 1365600 });
+  rec.complete('autor', 'carta-bienvenida');
+  assert.deepEqual([rec.isSeen('ella', 'carta-bienvenida'), rec.progress('ella', 'carta-bienvenida').positionMs, rec.progress('ella', 'carta-bienvenida').done, rec.wasOffered('ella', 'carta-bienvenida')], [false, 0, false, false]);
 });
 
 test('vista previa: la pestaña la recuerda aunque la dirección pierda el parámetro, y con otro valor la olvida', () => {

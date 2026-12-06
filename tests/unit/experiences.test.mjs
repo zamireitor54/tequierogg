@@ -19,10 +19,10 @@ test('la experiencia de prueba es válida, ficticia, sin registro y NO trae audi
 });
 
 test('ninguna experiencia REAL está activada y la de prueba solo se abre con includeTest', () => {
-  assert.deepEqual(EXPERIENCES.filter((e) => e.status !== STATUS.test && e.status !== STATUS.inactive), []);
-  assert.deepEqual(listExperiences({ today: '2026-12-03' }), []);
-  assert.equal(findExperience('carta-bienvenida', { today: '2099-01-01', includeTest: true }), null, 'la carta real está inactiva: ni lista ni enlace');
-  assert.equal(listExperiences({ today: '2026-12-03', includeTest: true }).map((e) => e.id).join(), 'prueba-ficticia,prueba-bienvenida');
+  assert.deepEqual(EXPERIENCES.filter((e) => e.status !== STATUS.test && e.status !== STATUS.inactive).map((e) => e.id), ['carta-bienvenida']);
+  assert.deepEqual(listExperiences({ today: '2026-12-06' }).map((e) => e.id), ['carta-bienvenida'], 'solo la carta real, ya activada');
+  assert.ok(findExperience('carta-bienvenida', { today: '2026-12-06' }), 'se puede volver a escuchar desde el archivo');
+  assert.equal(listExperiences({ today: '2026-12-03', includeTest: true }).map((e) => e.id).join(), 'prueba-ficticia,prueba-bienvenida,carta-bienvenida');
   assert.equal(findExperience('prueba-ficticia', { today: '2026-12-03' }), null);
   assert.ok(findExperience('prueba-ficticia', { today: '2026-12-03', includeTest: true }));
 });

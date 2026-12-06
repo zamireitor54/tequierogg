@@ -1,15 +1,15 @@
 // Contenido PRIVADO de una experiencia (voz real, guion con tiempos y fotos) guardado en un cajón privado de Supabase Storage al que solo
-// llegáis vosotros dos (sql/voz-privada.sql — NO ejecutada; ver docs/audio-privado.md). Sin DOM.
+// llegáis vosotros dos (sql/voz-privada.sql — ejecutada el 5-dic-2026; ver docs/audio-privado.md). Sin DOM.
 //
-// DESACTIVADO: PRIVATE_CONTENT_ENABLED = false y nadie lo importa, así que hoy no se hace ninguna petición ni existe nada subido.
+// ACTIVADO (5-dic-2026): la carta de bienvenida vive en el cajón privado `voz` (bienvenida/). Solo play.js lo importa, y solo al abrirla.
+// Para volver atrás: PRIVATE_CONTENT_ENABLED = false (y WELCOME_ID = null en app/config.js).
 //
 // Nada de esto vive en el repositorio ni en el sitio: la definición pública solo dice dónde está el guion. Las direcciones de la voz y las
 // fotos son FIRMADAS y caducan; no hay enlaces permanentes. Si una caduca (se dejó abierta horas), se vuelve a resolver al abrir.
 import { validateExperience } from './registry.js';
 import { contentReadiness } from './state.js';
-import { normalizeSoundtrack } from './soundtrack.js';
 
-export const PRIVATE_CONTENT_ENABLED = false;
+export const PRIVATE_CONTENT_ENABLED = true;
 export const BUCKET = 'voz';
 export const SIGNED_URL_SECONDS = 3 * 60 * 60; // holgado para escuchar unos 23 minutos con pausas
 
@@ -37,6 +37,7 @@ async function resolveSoundtrack(bucket, folder, name, ttl, { allowUnlicensed })
     if (!tracks.length) return null;
     const signed = await bucket.createSignedUrls(tracks.map((t) => insideFolder(base, t.file)), ttl);
     if (signed.error || signed.data?.length !== tracks.length) return null;
+    const { normalizeSoundtrack } = await import('./soundtrack.js');   // solo si hay pistas con derechos: la carta sin música no lo descarga
     return normalizeSoundtrack({
       ...raw,
       tracks: tracks.map((t, i) => ({ id: t.id, rights: t.rights, src: signed.data[i]?.error ? null : signed.data[i]?.signedUrl })),

@@ -77,19 +77,21 @@ try {
   await pg.viewport(1440, 900, { dpr: 1 });
   await pg.prepare({ session: { 'zamge-intro-seen': '1' } });
 
-  /* ── 1. Nada activado: ni en la lista, ni por enlace, ni una petición de más en Inicio ─────── */
-  await run('no activada', async () => {
+  /* ── 1. Activada solo para quien la recibe: aquí entra OTRA cuenta (la del arnés), sin su guion privado ─────────────── */
+  await run('activada para otra cuenta', async () => {
     await pg.goto('/'); await pg.sleep(1500);
     const asked = await json(`performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /app\\/experiences|__privado/.test(n))`);
-    t('Inicio no pide nada de la carta ni de experiencias', asked.length === 0 && !(await ev(`!!document.querySelector('dialog.ex-stage, .nx-card')`)), J(asked));
+    const heavy = asked.filter((n) => /narrated-player|letter-view|montage|soundtrack|scene-view|transport|voice|__privado/.test(n));
+    t('Inicio, para quien no la recibe: ni sobre ni aviso, y nada del reproductor se descarga', heavy.length === 0 && !(await ev(`!!document.querySelector('dialog.ex-stage, .nx-card')`)) && !(await ev(`document.getElementById('home-letter')?.childElementCount`)), J({ heavy, asked: asked.length }));
+    t('Inicio no escribe nada (ni visto ni ofrecido en la cuenta)', pg.writes().filter((w) => /experience_views/.test(w.path)).length === 0 && (await reg()).length === 0, J(pg.writes().map((w) => w.path)));
     await pg.goto('/#/experiencias');
     await pg.waitFor(`document.querySelector('.ex-list .zg-row')`, 25000);
-    t('sin ?prueba=1 la lista conserva sus dos filas: la carta real (inactiva) no aparece', (await ev(`document.querySelectorAll('.ex-list .zg-row').length`)) === 2 && !(await ev(`!!document.querySelector('.ex-test')`)));
+    t('sin ?prueba=1 la lista muestra la carta (activa) junto a las dos filas de siempre, sin la vista de prueba', (await ev(`document.querySelectorAll('.ex-list .zg-row').length`)) === 3 && (await ev(`!!document.querySelector('.ex-list [data-exp="carta-bienvenida"]')`)) && !(await ev(`!!document.querySelector('.ex-test')`)));
     await pg.goto('/#/experiencias?exp=carta-bienvenida&prueba=1');
     await pg.sleep(900);
-    t('el enlace directo a la carta inactiva no abre nada', !(await ev(`!!document.querySelector('dialog.ex-stage')`)));
+    t('sin su guion privado, el enlace directo no abre nada ni inventa contenido', !(await ev(`!!document.querySelector('dialog.ex-stage')`)));
     await pg.goto('/?previa=otra#/experiencias'); await pg.sleep(900);
-    t('un parámetro de vista previa distinto no abre nada', (await ev(`document.querySelectorAll('.ex-list .zg-row').length`)) === 2);
+    t('un parámetro de vista previa distinto no abre nada', (await ev(`document.querySelectorAll('.ex-list .zg-row').length`)) === 3 && !(await ev(`!!document.querySelector('dialog.ex-stage')`)));
   });
 
   /* ── 2. Escritorio: sobre → apertura → lectura → final → Inicio (vista previa ficticia, sin voz) ── */

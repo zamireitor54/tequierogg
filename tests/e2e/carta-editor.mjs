@@ -116,7 +116,7 @@ try {
   await pg.waitFor("document.getElementById('home-letter')?.dataset.state === 'progress'", 20000);
   await pg.sleep(500);
   let card = await banner();
-  t('carta a medias: aviso en Inicio, debajo del saludo, sin abrirse sola', card.order && /Continuar mi carta/.test(card.text) && /00:0\d de 00:\d\d/.test(card.text) && card.h >= 44 && card.over <= 0 && !(await pg.eval("!!document.querySelector('dialog.ex-stage')")), JSON.stringify(card));
+  t('carta a medias: aviso en Inicio, debajo del saludo, sin abrirse sola', card.order && /Continuar escuchando/.test(card.text) && /00:0\d de 00:\d\d/.test(card.text) && card.h >= 44 && card.over <= 0 && !(await pg.eval("!!document.querySelector('dialog.ex-stage')")), JSON.stringify(card));
   await pg.shot(`${OUT}/inicio-a-medias.png`);
   await open('/');
   await pg.waitFor("document.getElementById('home-letter')?.dataset.state === 'progress'", 20000);
@@ -155,12 +155,12 @@ try {
   await pg.eval("(() => { location.hash = '#/'; return true; })()");
   await pg.waitFor("document.getElementById('home-letter')?.dataset.state === 'done'", 5000);
   card = await banner();
-  t('completada: «Volver a escuchar» y «Leer la carta»', /Volver a escuchar/.test(card.text) && /Leer la carta/.test(card.text), JSON.stringify(card));
+  t('completada: «Volver a escuchar» y «Leer nuestra carta»', /Volver a escuchar/.test(card.text) && /Leer nuestra carta/.test(card.text), JSON.stringify(card));
   await pg.shot(`${OUT}/inicio-completada.png`);
   await pg.click('.home-letter__read');
   await pg.waitFor("document.querySelector('dialog.ex-stage')?.dataset.stage === 'reader'", 15000);
   await pg.sleep(600);
-  t('«Leer la carta»: se abre entera y sin voz', await pg.eval("!!document.querySelector('dialog.ex-stage .nx-w') && ![...document.querySelectorAll('audio')].some((a) => !a.paused)"));
+  t('«Leer nuestra carta»: se abre entera y sin voz', await pg.eval("!!document.querySelector('dialog.ex-stage .nx-w') && ![...document.querySelectorAll('audio')].some((a) => !a.paused)"));
   await pg.click('.nx-close');
   await pg.waitFor("!document.querySelector('dialog.ex-stage')", 5000);
   await pg.click('.home-letter__reset');

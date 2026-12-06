@@ -25,8 +25,8 @@ function fakeClient(manifest, { denied = false } = {}) {
   };
 }
 
-test('apagado: la aplicación no pide nada privado, y solo play.js sabe pedirlo (al abrir)', () => {
-  assert.equal(PRIVATE_CONTENT_ENABLED, false);
+test('activado (5-dic-2026), y solo play.js sabe pedir lo privado (al abrir)', () => {
+  assert.equal(PRIVATE_CONTENT_ENABLED, true);
   const dir = new URL('../../app/experiences/', import.meta.url);
   const users = fs.readdirSync(dir).filter((f) => f !== 'private-content.js' && /import[^;]*['"]\.\/private-content\.js['"]/.test(fs.readFileSync(new URL(f, dir), 'utf8')));
   assert.deepEqual(users, ['play.js']);

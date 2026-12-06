@@ -169,9 +169,9 @@ export const PRIVATE_TEXTS = Object.freeze({ enabled: false, bucket: 'contenido'
 
 /**
  * Carta de bienvenida que se abre sola sobre Inicio a quien la recibe (app/experiences/welcome.js). null = no hay ninguna: no se pide ni un archivo.
- * Se pone 'carta-bienvenida' solo al activar la sorpresa, con autorización expresa (docs/audio-privado.md).
+ * Activada el 5-dic-2026 con autorización del autor (docs/audio-privado.md). Para retirarla: null.
  */
-export const WELCOME_ID = null;
+export const WELCOME_ID = 'carta-bienvenida';
 
 /** Supabase. La clave "publishable" es pública por diseño; la seguridad real es RLS. En las vistas previas locales `url` es la barrera. */
 const SUPABASE_PROJECT = 'https://zimiyyxsomgovctbnhdy.supabase.co';

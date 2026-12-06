@@ -164,14 +164,15 @@ export const WELCOME_DEMO = Object.freeze({
 
 /**
  * La carta de bienvenida con su voz. Su texto, la grabación y las fotos son privados: aquí solo se dice dónde está el guion en el cajón privado.
- * INACTIVA: no aparece, no se abre y no pide nada. Activarla exige autorización expresa (docs/audio-privado.md).
+ * ACTIVA desde el 5-dic-2026 (autorizada por el autor): su guion privado dice para quién es; a esa cuenta se le abre sola la primera vez y
+ * las dos pueden volver a escucharla desde Experiencias especiales. Para retirarla: status inactive y WELCOME_ID = null.
  */
 export const WELCOME_LETTER = Object.freeze({
   id: 'carta-bienvenida',
   kind: 'welcome',
   title: 'Mi carta para ti',
   summary: 'Una carta con mi voz',
-  status: STATUS.inactive,
+  status: STATUS.active,
   privateContent: Object.freeze({ manifest: 'bienvenida/guion.json' }),
 });
 

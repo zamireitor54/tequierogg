@@ -297,6 +297,40 @@ test('motor: el segundo capítulo se pide UNA sola vez por sesión aunque load()
   assert.equal(calls, 1);
 });
 
+test('motor: con la app abierta al pasar la medianoche, el texto del nuevo día se pide (la base solo entrega lo que ya llegó)', async () => {
+  // La tabla real solo devuelve hasta «hoy» (RLS): se simula entregando los diarios con fecha ≤ el día en que se pide.
+  let day = '2026-12-05';
+  let calls = 0;
+  const upTo = () => { const all = chapterTwoFixture(); return { ...all, daily: { ...all.daily, sparse: true, items: all.daily.items.filter((i) => i.dateKey <= day) } }; };
+  const content = createLettersContent(loaders({ today: () => day, loadChapterTwo: async () => { calls += 1; return { source: 'released', data: upTo() }; } }));
+  await content.load();
+  assert.equal(content.forDate('2026-12-06', { today: '2026-12-06' }).filter((l) => l.collection === 'chapter-two').length, 0);
+  day = '2026-12-06';
+  await content.load();
+  assert.equal(calls, 2, 'nuevo día de Bogotá: se vuelve a pedir');
+  assert.equal(content.forDate('2026-12-06').filter((l) => l.collection === 'chapter-two').length, 1, 'y el Día 20 ya está');
+  await content.load();
+  assert.equal(calls, 2, 'el mismo día no se repite');
+});
+
+test('motor: sesión — sin sesión se reintenta al entrar; al salir se olvida lo privado del segundo capítulo', async () => {
+  let authed = false;
+  let calls = 0;
+  const content = createLettersContent(loaders({ loadChapterTwo: async () => { calls += 1; return authed ? { source: 'released', data: chapterTwoFixture() } : { source: 'none', data: null, retry: true }; } }));
+  await content.load();
+  assert.equal(content.lettersOf('chapter-two').length, 0);
+  assert.equal(content.sessionChanged(false), false, 'salir sin nada privado cargado: nada que hacer');
+  authed = true;
+  assert.equal(content.sessionChanged(true), true, 'al entrar hay que pedirlo');
+  await content.load();
+  assert.ok(content.lettersOf('chapter-two').length > 0);
+  assert.equal(content.sessionChanged(true), false, 'renovar el token no vuelve a pedir nada');
+  authed = false;
+  assert.equal(content.sessionChanged(false), true);
+  assert.equal(content.lettersOf('chapter-two').length, 0, 'al salir no queda texto privado en memoria');
+  assert.equal(calls, 2);
+});
+
 test('motor: resumen por capítulo (con y sin datos), anterior/siguiente por fecha atraviesa el cambio de capítulo', async () => {
   const content = await ready({ today: () => '2026-12-03' });
   assert.deepEqual({ ...content.summaryOf(2) }, { loaded: true, count: 365, startKey: '2026-11-17', endKey: '2027-11-16', period: '17 de noviembre de 2026 al 16 de noviembre de 2027', headline: '365 días, 365 mensajes' });

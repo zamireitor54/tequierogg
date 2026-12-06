@@ -268,6 +268,8 @@ export function createLettersPanel(root, { onDate } = {}) {
     for (const mq of [narrow, wide]) if (mq?.addEventListener) { mq.addEventListener('change', onBreak); disposers.push(() => mq.removeEventListener('change', onBreak)); }
     // Lectura marcada (aquí o en Cartas): se actualiza el rótulo «Leída» sin repintar la tarjeta.
     disposers.push(readState.subscribe(() => { if (content) { const m = modelNow(); if (m) paintRead(m); } }));
+    // Entrar o salir de la cuenta estando en Inicio: el segundo capítulo (privado) se pide o se olvida sin recargar la página.
+    if (typeof window !== 'undefined') listen(window, 'zg:session', (e) => { if (content?.sessionChanged?.(!!e.detail?.signedIn)) load(); });
     load();
   }
 
@@ -281,6 +283,7 @@ export function createLettersPanel(root, { onDate } = {}) {
         selected = pickedDay; pinnedId = null;
         calendar?.refresh({ goToday: true });
         if (content) repaint({ animate: false });
+        load(); // el texto del nuevo día solo existe en la base desde su medianoche (Bogotá): se pide ahora y se repinta al llegar
       } else if (!content) load();
     },
     /** Inicio deja de verse: si el lector estaba abierto se cierra. */

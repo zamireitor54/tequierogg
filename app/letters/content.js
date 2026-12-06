@@ -156,6 +156,7 @@ export function createLettersContent(deps = {}) {
   let secondYear = { letters: [], problems: [], parts: {} };
   let chapterTwoTried = false;
   let chapterTwoFailed = false;
+  let chapterTwoDay = null; // día de Bogotá de la última lectura: la base solo entrega lo que ya llegó, así que al cambiar el día se vuelve a pedir
   let loading = null;
   let state = { letters: [], problems: [] };
   let custom = [];
@@ -180,6 +181,7 @@ export function createLettersContent(deps = {}) {
 
   async function load() {
     if (loading) return loading;
+    if (chapterTwoTried && chapterTwoDay && chapterTwoDay !== todayFn()) { chapterTwoTried = false; chapterTwoFailed = false; }
     if (parts.messages && parts.monthly && (chapterTwoTried || !loadChapterTwo)) return { ok: true, status, errors: {}, problems: [...state.problems] };
     loading = (async () => {
       status = 'loading';
@@ -187,9 +189,10 @@ export function createLettersContent(deps = {}) {
       if (!parts.messages) jobs.push(Promise.resolve().then(loadMessages).then((m) => { if (!m || typeof m !== 'object') throw new Error('No llegaron los mensajes históricos'); parts.messages = m; delete errors.messages; }).catch((e) => { errors.messages = String(e?.message || e); }));
       if (!parts.monthly) jobs.push(Promise.resolve().then(loadMonthly).then((m) => { if (!m || typeof m !== 'object') throw new Error('No llegaron las cartas mensuales'); parts.monthly = m; delete errors.monthly; }).catch((e) => { errors.monthly = String(e?.message || e); }));
       if (loadChapterTwo && !chapterTwoTried) {
-        chapterTwoTried = true; // una sola vez por sesión: lo que no hay publicado no se vuelve a pedir en cada pantalla
-        jobs.push(Promise.resolve().then(loadChapterTwo).then((r) => { parts.chapterTwo = r && typeof r === 'object' ? { source: r.source || 'none', data: r.data || null } : { source: 'none', data: null }; chapterTwo = { ...chapterTwo, errors: { ...(r?.errors || {}) } }; if (r?.retry) chapterTwoTried = false; })   // retry: aún sin sesión
-          .catch((e) => { chapterTwoFailed = true; parts.chapterTwo = { source: 'none', data: null }; chapterTwo = { ...chapterTwo, errors: { all: String(e?.message || e) } }; }));
+        chapterTwoTried = true; // una vez por día y sesión: lo que no hay publicado no se vuelve a pedir en cada pantalla
+        const askedOn = todayFn();
+        jobs.push(Promise.resolve().then(loadChapterTwo).then((r) => { parts.chapterTwo = r && typeof r === 'object' ? { source: r.source || 'none', data: r.data || null } : { source: 'none', data: null }; chapterTwo = { ...chapterTwo, errors: { ...(r?.errors || {}) } }; chapterTwoFailed = false; if (r?.retry) { chapterTwoTried = false; chapterTwoDay = null; } else chapterTwoDay = askedOn; })   // retry: aún sin sesión
+          .catch((e) => { chapterTwoFailed = true; chapterTwoDay = askedOn; parts.chapterTwo = { source: 'none', data: null }; chapterTwo = { ...chapterTwo, errors: { all: String(e?.message || e) } }; }));
       }
       await Promise.all(jobs);
       rebuild();
@@ -199,6 +202,19 @@ export function createLettersContent(deps = {}) {
       return { ok: failed === 0, status, errors: { ...errors }, problems: [...state.problems] };
     })();
     return loading;
+  }
+
+  /**
+   * Cambió la sesión (aviso zg:session, que también llega al renovar el token). Al salir se olvida lo privado del segundo capítulo; al entrar
+   * se pide si quedó pendiente. Devuelve true si hay que volver a llamar a load() y repintar.
+   */
+  function sessionChanged(signedIn) {
+    if (!loadChapterTwo || loading) return false;
+    if (signedIn) return !chapterTwoTried;
+    if (!parts.chapterTwo?.data) return false;
+    parts.chapterTwo = null; chapterTwoTried = false; chapterTwoDay = null;
+    rebuild();
+    return true;
   }
 
   const isLoaded = () => status === 'ready' || status === 'partial';
@@ -288,7 +304,7 @@ export function createLettersContent(deps = {}) {
   }
 
   return {
-    load, isLoaded, status: () => ({ status, errors: { ...errors }, problems: [...state.problems] }),
+    load, sessionChanged, isLoaded, status: () => ({ status, errors: { ...errors }, problems: [...state.problems] }),
     letters: () => all, byId, lettersOf, available, forDate, monthlyDateKeys, customDateKeys, chapterTwoDateKeys, catalog, summary, summaryOf, chapterTwoInfo, yearsOf,
     adjacentInCollection, adjacentByDate, search, excerpt: excerptOf, pickFeatured, setCustomLetters,
   };

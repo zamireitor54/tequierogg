@@ -1,7 +1,8 @@
-// La carta de bienvenida en Inicio. main.js solo la pide si hay algo configurado (WELCOME_ID en app/config.js, hoy vacío) o en la vista previa privada.
-// · Debajo del saludo queda «Una carta para ti ♡» (home-banner.js): abrirla, continuarla donde quedó o volver a escucharla.
+// La carta de bienvenida en Inicio. main.js solo la pide si hay algo configurado (WELCOME_ID en app/config.js) o en la vista previa privada.
+// · Quien la recibe (el guion privado dice su cuenta) ve «Una carta para ti ♡»; quien la grabó, «Nuestra carta especial» (home-banner.js).
+//   Cada cuenta con SU avance: escucharla una no toca lo visto ni el avance de la otra.
 // · La primera vez de quien la recibe, además se abre sola con el sobre cerrado (nada suena ni cuenta como visto hasta que toca abrirlo). Solo
-//   esa vez: si la cierra o la deja a medias, la espera el aviso, sin ventanas que se impongan.
+//   esa vez: si la cierra o la deja a medias, la espera el aviso, sin ventanas que se impongan. A quien la grabó nunca se le abre sola.
 import { EXPERIENCES, isOpenable } from './registry.js';
 import { viewRecord } from './view-record.js';
 import { PREVIEW_EXPERIENCE, PREVIEW_USER, isLocalPreview, takeFreshStart } from './private-preview.js';
@@ -10,14 +11,24 @@ import { createHomeBanner } from './home-banner.js';
 
 const OTHERS = 'zamge.experiences.notforme.v1';
 
-/** Qué hacer al llegar: 'open' (nunca se le ha ofrecido: se abre sola, además del aviso) o 'banner' (solo el aviso). */
-export function welcomePlan({ seen, done, offered }) { return seen || done || offered ? 'banner' : 'open'; }
+/**
+ * Qué hacer al llegar: 'open' (quien la recibe y nunca se le ha ofrecido: se abre sola, además del aviso) o 'banner' (solo el aviso).
+ * A quien la grabó (role 'author') nunca se le abre sola: tiene su aviso «Nuestra carta especial» con su propio avance.
+ */
+export function welcomePlan({ seen, done, offered, role = 'recipient' }) { return role === 'author' || seen || done || offered ? 'banner' : 'open'; }
 
 const onHome = () => /^(#\/?)?$/.test(location.hash);
 
-// Quien NO la recibe (quien la grabó) no vuelve a descargar el guion en cada entrada.
-const notForMe = (key) => { try { return localStorage.getItem(`${OTHERS}:${key}`) === '1'; } catch { return false; } };
-const rememberNotForMe = (key) => { try { localStorage.setItem(`${OTHERS}:${key}`, '1'); } catch { /* sin almacenamiento: se volverá a comprobar */ } };
+// Para quién es solo lo dice el guion privado: se descarga una vez por cuenta y dispositivo y se recuerda el papel ('1' = no es para mí).
+const ROLES = 'zamge.experiences.role.v1';
+function knownRole(key) {
+  try {
+    if (localStorage.getItem(`${OTHERS}:${key}`) === '1') return 'author';
+    const r = localStorage.getItem(`${ROLES}:${key}`);
+    return r === 'recipient' || r === 'author' ? r : null;
+  } catch { return null; }
+}
+const rememberRole = (key, role) => { try { localStorage.setItem(`${ROLES}:${key}`, role); } catch { /* sin almacenamiento: se volverá a comprobar */ } };
 
 let running = false;
 let shown = null;   // { userId, banner } — el aviso puesto en Inicio (llegan varios avisos de sesión)
@@ -36,16 +47,19 @@ export async function startWelcome({ id = null, record = viewRecord, autoOpen = 
     if (shown && shown.userId !== userId) removeBanner();      // se cerró la sesión o entró otra persona: su aviso no se queda
     if (!userId || shown) { shown?.banner.render(); return null; }
     if (!preview) await syncViews(userId, record);
-    const plan = welcomePlan({ seen: record.isSeen(userId, def.id), done: record.progress(userId, def.id).done, offered: record.wasOffered(userId, def.id) });
+    const state = { seen: record.isSeen(userId, def.id), done: record.progress(userId, def.id).done, offered: record.wasOffered(userId, def.id) };
+    let role = preview ? 'recipient' : knownRole(`${userId}:${def.id}`);
     let loaded = null;
-    if (!preview && plan === 'open') {                           // todavía no se sabe si es para esta persona: solo el guion lo dice
-      if (notForMe(`${userId}:${def.id}`)) return null;
+    if (!role) {
       loaded = await loadDefinition(def);
-      if (loaded.recipient !== userId) { rememberNotForMe(`${userId}:${def.id}`); return null; }
+      role = loaded.recipient === userId ? 'recipient' : 'author';
+      rememberRole(`${userId}:${def.id}`, role);
     }
+    const plan = welcomePlan({ ...state, role });
+    if (plan !== 'open') loaded = null;   // se volverá a preparar (con direcciones firmadas frescas) cuando se toque el aviso
     const host = document.getElementById('home-letter');
     if (!host) return null;
-    const banner = createHomeBanner({ host, def, userId, record, preview, play: ({ mode, onClose }) => playExperience(def, { userId, record, mode, onClose }) });
+    const banner = createHomeBanner({ host, def, userId, record, preview, role, play: ({ mode, onClose }) => playExperience(def, { userId, record, mode, onClose }) });
     await banner.show();
     shown = { userId, banner };
     if (plan === 'open' && autoOpen && onHome() && !document.querySelector('dialog.ex-stage')) {
