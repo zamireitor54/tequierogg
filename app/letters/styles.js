@@ -3,6 +3,6 @@
 // CSS_VERSION la escribe tools/build-css.mjs (hash del contenido): al cambiar los estilos cambia la URL y el navegador no sirve una copia vieja.
 import { loadStyle, once } from '../services/loader.js';
 
-const CSS_VERSION = '1212ed25';
+const CSS_VERSION = '15fa45e2';
 
 export const lettersStyles = once(() => loadStyle(`app/design-system/letters.css?v=${CSS_VERSION}`));

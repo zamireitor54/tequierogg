@@ -20,9 +20,12 @@ export const ROUTES = [
   { id: 'tiempo', path: '/tiempo', title: 'Nuestro tiempo juntos', nav: 'mas', load: () => import('../world/time.js').then((m) => m.default) },
   { id: 'experiencias', path: '/experiencias', title: 'Experiencias especiales', nav: 'mas', load: () => import('../experiences/index.js').then((m) => m.default) },
   { id: 'ajustes', path: '/ajustes', title: 'Configuración', nav: 'mas', load: () => native().then((m) => m.ajustes) },
+  { id: 'rincon', path: '/rincon', title: 'Mi pequeño rincón', nav: 'mas', load: () => import('../rincon/index.js').then((m) => m.default) },
 
   // Modales con ruta propia (el fondo no cambia)
   { id: 'cuadernos', path: '/cuadernos', title: 'Cuadernos', nav: 'mas', base: 'mas', overlay: { open: (ctx) => overlays().then((m) => m.openNotebooks(ctx)) } },
   { id: 'notificaciones', path: '/notificaciones', title: 'Notificaciones', nav: 'mas', base: 'mas', overlay: { open: (ctx) => overlays().then((m) => m.openNotifications(ctx)) } },
   { id: 'cuenta', path: '/cuenta', title: 'Cuenta', nav: 'mas', base: 'mas', overlay: { open: (ctx) => overlays().then((m) => m.openAccount(ctx)) } },
+  // Un detalle (abracito, besito…): llega desde el aviso del teléfono (#/detalle?id=…) o desde el rincón.
+  { id: 'detalle', path: '/detalle', title: 'Un detalle para ti', nav: 'mas', base: 'home', overlay: { open: (ctx) => overlays().then((m) => m.openDetail(ctx)) } },
 ];

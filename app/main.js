@@ -43,6 +43,10 @@ if (ENV.name === 'produccion') {
   const claim = () => void import('./notifications/push-client.js').then((m) => m.claimThisDevice()).catch(() => {});
   (globalThis.requestIdleCallback || ((fn) => setTimeout(fn, 3000)))(claim);
   window.addEventListener('zg:session', (event) => { if (event.detail?.signedIn) claim(); });
+  // «Qué días entro a ZAMGE»: una marca por día, SOLO si esa cuenta lo comparte en su rincón (si no, no se escribe nada).
+  const visit = () => void Promise.all([import('./services/shared-activity.js'), import('./letters/dates.js')]).then(([m, d]) => m.shareVisitToday(d.bogotaToday())).catch(() => {});
+  (globalThis.requestIdleCallback || ((fn) => setTimeout(fn, 4000)))(visit);
+  window.addEventListener('zg:session', (event) => { if (event.detail?.signedIn) visit(); });
 }
 
 // La carta de bienvenida: solo si está configurada (hoy no) o en la vista previa privada de este equipo (localhost ?previa=carta, que la

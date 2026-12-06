@@ -109,13 +109,13 @@ try {
   await run('hojas', async () => {
     await pg.prepare({});
     await pg.goto('/'); await pg.sleep(600);
-    await pg.click('.home-surprise');
+    await pg.click('.home-recuerdo');
     await pg.waitFor("document.querySelector('dialog.zg-sheet[open]')");
-    t('«Sorpréndeme» abre una hoja nativa', true);
+    t('«Un recuerdo contigo» abre una hoja nativa', true);
     t('la hoja tiene título accesible', await pg.eval("!!document.querySelector('dialog.zg-sheet[open] [id], dialog.zg-sheet[open][aria-labelledby]')"));
     await pg.press('Escape', { code: 'Escape', vk: 27 });
     await pg.sleep(400);
-    t('Esc cierra la hoja y devuelve el foco al botón que la abrió', (await pg.eval("!document.querySelector('dialog.zg-sheet[open]')")) && (await pg.eval("document.activeElement?.dataset?.detail || ''")) === 'surprise', await pg.eval('document.activeElement?.outerHTML?.slice(0,80)'));
+    t('Esc cierra la hoja y devuelve el foco al botón que la abrió', (await pg.eval("!document.querySelector('dialog.zg-sheet[open]')")) && (await pg.eval("document.activeElement?.hasAttribute('data-memory') || false")), await pg.eval('document.activeElement?.outerHTML?.slice(0,80)'));
     t('la hoja cerrada no deja basura en el historial (sigue en Inicio)', ['', '#/'].includes(await hash(pg)), await hash(pg));
   });
 

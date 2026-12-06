@@ -1,6 +1,6 @@
 // Pruebas de «Nuestros lugares 2.0» (app/places) con el arnés simulado: datos, Supabase, teselas y Leaflet simulados; nada real.
 // Uso:  bash tools/chrome-lock.sh node tests/e2e/places.mjs
-//       PLACES_SHOTS=0 omite las capturas · PLACES_PART=desktop|map|select|events|pending|viewer|mobile|sheet|navback|search|lifecycle|failures|edit|tour|tourpause|tourviewer|tourpoint|tourreduced|tourmobile (varias separadas por comas)
+//       PLACES_SHOTS=0 omite las capturas · PLACES_PART=desktop|map|select|events|pending|viewer|mobile|sheet|navback|search|lifecycle|failures|edit|tour|tourpause|tourviewer|tourpoint|tourreduced|tourmobile · navflows (varias separadas por comas)
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch, makePhotos, outDir } from './lib/harness.mjs';
@@ -1688,6 +1688,98 @@ try {
       t(`${w} px: la etiqueta «Recorriendo nuestra historia» se lee entera (sin «…»)`, lab.sw <= lab.cw, JSON.stringify(lab));
       await shot(pg, `tour-mobile-${w}`);
     }
+  });
+
+  /* ── 16. Navegación Lugares ↔ Recuerdos: «Volver» respeta el origen real (sin ruta fija a Recuerdos) ───────────────────── */
+  await run('navflows', async () => {
+    await pg.viewport(...MOBILE);
+    await pg.prepare({});
+    // Chrome limita el historial a 50 entradas y, al llenarse, poda primero las «saltables» (sin gesto del usuario): tras las otras partes la entrada
+    // previa de Lugares desaparecería y «Atrás» saldría de la página. Cada flujo parte de un historial vacío, como en el teléfono.
+    await pg.cdp.send('Page.resetNavigationHistory').catch(() => {});
+    const viewerOpen = () => pg.waitFor(`!!document.querySelector('dialog.gw[open]')`, 20000);
+    const hashIs = (h) => pg.waitFor(`location.hash === ${JSON.stringify(h)}`, 10000);
+    const cards = () => count(pg, '.gg-grid a.gg-card[data-id]');   // fotos reales: el esqueleto del primer pintado no cuenta
+    const placeName = () => text(pg, '.pl-detail__name');
+    const openChiaPhoto = async () => {
+      await openPlaces(pg);
+      await pg.eval(`${rowBtn('Chía')}.click()`);                       // en el celular la lista vive en la hoja compacta: se activa la fila directamente
+      await pg.waitFor(`!!document.querySelector('.pl-detail__thumbs a.pl-thumb')`, 15000);
+      await pg.sleep(700);
+      await pg.eval(`document.querySelector('.pl-detail__thumbs a.pl-thumb').click()`);
+      await viewerOpen();
+    };
+
+    // 1) Lugares → lugar → foto → cerrar: el MISMO lugar; y la rejilla de Recuerdos no se monta detrás del visor
+    await openChiaPhoto();
+    t('1) una foto abierta desde Lugares usa la ruta del visor', (await pg.eval('location.hash')).startsWith('#/recuerdos?photo='), await pg.eval('location.hash'));
+    t('1) …y la rejilla de Recuerdos NO se monta detrás (solo el visor)', (await cards()) === 0, String(await cards()));
+    await pg.click('.gw__close');
+    await hashIs('#/lugares'); await waitView(pg);
+    await pg.sleep(900);
+    t('1) cerrar el visor vuelve a Lugares con el mismo lugar elegido', (await placeName()) === 'Chía' && (await dbg(pg)).selection?.key === 'chia', `${await placeName()} / ${JSON.stringify((await dbg(pg)).selection)}`);
+    t('1) …sin dejar el visor abierto ni la rejilla montada', (await count(pg, 'dialog.gw[open]')) === 0 && (await cards()) === 0, String(await cards()));
+
+    // 1b) «Atrás» del navegador/teléfono con el visor abierto: lo mismo
+    await pg.eval(`document.querySelector('.pl-detail__thumbs a.pl-thumb').click()`);
+    await viewerOpen();
+    await pg.eval('history.back()');
+    await hashIs('#/lugares'); await waitView(pg);
+    await pg.sleep(700);
+    t('1b) «Atrás» del navegador con el visor abierto vuelve al mismo lugar de Lugares', (await placeName()) === 'Chía' && (await count(pg, 'dialog.gw[open]')) === 0, await placeName());
+
+    // 2) Lugares → foto → «Ver recuerdos de este lugar» → galería filtrada → «Volver a Lugares» → el mapa de Lugares
+    await pg.eval(`document.querySelector('.pl-detail__thumbs a.pl-thumb').click()`);
+    await viewerOpen();
+    await pg.eval(`document.querySelector('.gw__place-link').click()`);
+    await pg.waitFor(`!document.querySelector('dialog.gw[open]') && !!document.querySelector('.gv-scope')`, 15000);
+    t('2) «Ver recuerdos de este lugar» abre la galería filtrada y el botón dice «Volver a Lugares»', (await text(pg, '.gv-back')) === 'Volver a Lugares' && (await pg.eval('location.hash')) === '#/recuerdos', `${await text(pg, '.gv-back')} ${await pg.eval('location.hash')}`);
+    t('2) …y la rejilla filtrada sí se monta (solo ese lugar)', (await cards()) > 0, String(await cards()));
+    await pg.click('.gv-back');
+    await hashIs('#/lugares'); await waitView(pg);
+    await pg.sleep(800);
+    t('2) «Volver a Lugares» regresa al mapa de Lugares (no se queda en Recuerdos)', (await pg.eval(`document.documentElement.dataset.view`)) === 'lugares' && (await placeName()) === 'Chía', await pg.eval(`document.documentElement.dataset.view`));
+
+    // 3) Recuerdos → foto → atrás: Recuerdos
+    await pg.goto('/#/recuerdos');
+    await pg.waitFor(`document.querySelectorAll('.gg-grid a.gg-card[data-id]').length >= 4`, 20000);
+    await pg.eval(`document.querySelector('.gg-grid a.gg-card[data-id]').click()`);
+    await viewerOpen();
+    await pg.click('.gw__close');
+    await pg.waitFor(`!document.querySelector('dialog.gw[open]')`, 8000);
+    await pg.sleep(500);
+    t('3) Recuerdos → foto → cerrar: sigue en Recuerdos con su rejilla', (await pg.eval('location.hash')) === '#/recuerdos' && (await cards()) > 0, `${await pg.eval('location.hash')} ${await cards()}`);
+
+    // 4) Recuerdos (enlace directo) → foto → «Ver en nuestro mapa» → su lugar; «Atrás» → Recuerdos
+    await pg.goto(`/#/recuerdos?photo=${LOURDES.id}`);
+    await viewerOpen();
+    await pg.click('.gw__toggle'); await pg.sleep(250);
+    await pg.click('.gw__toggle');
+    await pg.waitFor(`!!document.querySelector('.gw__loc-act--map')`, 15000);
+    await pg.eval(`document.querySelector('.gw__loc-act--map').click()`);
+    await hashIs('#/lugares'); await waitView(pg); await waitMap(pg);
+    await pg.sleep(1200);
+    const d4 = await dbg(pg);
+    t('4) «Ver en nuestro mapa» enfoca el lugar correspondiente en Lugares', !!d4.selection && d4.map.zoom === 16, JSON.stringify([d4.selection?.key, d4.map.zoom]));
+    await pg.eval('history.back()');
+    await pg.waitFor(`location.hash === '#/recuerdos'`, 10000);
+    t('4) «Atrás» desde ese Lugares vuelve a Recuerdos', (await pg.eval('location.hash')) === '#/recuerdos');
+
+    // 4b) Lugares → foto → «Ver en nuestro mapa»: vuelve a SU entrada de Lugares (no apila otra ni pasa por Recuerdos)
+    await openChiaPhoto();
+    await pg.click('.gw__toggle'); await pg.sleep(250);
+    await pg.click('.gw__toggle');
+    await pg.waitFor(`!!document.querySelector('.gw__loc-act--map')`, 15000);
+    const len4 = await pg.eval('history.length');
+    await pg.eval(`document.querySelector('.gw__loc-act--map').click()`);
+    await hashIs('#/lugares'); await waitView(pg); await waitMap(pg);
+    await pg.sleep(1200);
+    const d4b = await dbg(pg);
+    t('4b) «Ver en nuestro mapa» desde un visor abierto en Lugares vuelve a Lugares y enfoca el punto', !!d4b.selection && (await count(pg, 'dialog.gw[open]')) === 0, JSON.stringify(d4b.selection));
+    t('4b) …sin apilar entradas en el historial', (await pg.eval('history.length')) === len4, `${len4} → ${await pg.eval('history.length')}`);
+    await pg.eval('history.back()');
+    await pg.sleep(900);
+    t('4b) «Atrás» desde ahí se queda en Lugares (no cae en la rejilla de Recuerdos)', (await pg.eval(`document.documentElement.dataset.view`)) === 'lugares' && (await cards()) === 0, `${await pg.eval(`document.documentElement.dataset.view`)} ${await cards()}`);
   });
   await pg.viewport(...DESKTOP);
 } finally {

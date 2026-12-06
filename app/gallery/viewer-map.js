@@ -233,6 +233,9 @@ const pinIcon = (L) => L.divIcon({ className: 'gm-pin', html: PIN_HTML, iconSize
  * @param {number} [o.exploreMs]         (pruebas) tiempo sin tocar el mapa hasta que se apaga el modo exploración táctil
  * @param {object} [o.deps]              (pruebas) { leaflet: () => Promise<L>, now: () => number, win: Window }
  */
+/** Calienta Leaflet (librería y estilos, sin crear mapa ni pedir teselas) para que subir la hoja del visor no espere a la red. */
+export function preloadLeaflet() { return import('../services/vendor.js').then((v) => v.leaflet()).catch(() => null); }
+
 export function createViewerMap({ canEdit, actions, getLocation, releaseMs = RELEASE_MS, exploreMs = EXPLORE_IDLE_MS, deps = {} } = {}) {
   const loadLeaflet = deps.leaflet || (async () => {
     const vendor = await import('../services/vendor.js');

@@ -70,7 +70,7 @@ export function createRouter({ routes, main, onChange, redirects = {} }) {
     return e;
   }
 
-  function mountEntry(e) {
+  function mountEntry(e, params) {
     if (e.mounting) return e.mounting;
     const { route, root } = e;
     e.mounting = (async () => {
@@ -85,7 +85,7 @@ export function createRouter({ routes, main, onChange, redirects = {} }) {
       root.dataset.layout = layoutOf(route, view);
       if (currentId === route.id) document.documentElement.dataset.layout = root.dataset.layout;
       if (view.native) root.classList.add('zg-native');
-      await view.mount?.(root, ctxFor(route));
+      await view.mount?.(root, ctxFor(route, params));      // `params` de la navegación que provoca el montaje (una vista puede evitar pintar lo que va a quedar tapado)
       root.querySelector(':scope > .zg-loading')?.remove();
       root.removeAttribute('aria-busy');
     })();
@@ -143,7 +143,7 @@ export function createRouter({ routes, main, onChange, redirects = {} }) {
       e.root.addEventListener('animationend', () => e.root.classList.remove('is-entering'), { once: true });
     }
 
-    await mountEntry(e).catch(() => {});
+    await mountEntry(e, params).catch(() => {});
     if (my !== token) return; // otra navegación se adelantó
 
     // El scroll se resuelve antes de show(): una vista puede desplazarse a propósito (enlace de una notificación)

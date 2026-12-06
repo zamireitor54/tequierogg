@@ -75,6 +75,11 @@ const DEV_HOST = /^(localhost|127(\.\d{1,3}){3}|\[?::1\]?)$/i;
 const signedPhotos = new Map();   // dirección pedida → { url, until }
 let tokenCache = null;            // { value, until }
 let tokenAsk = null;
+const downloads = new Map();      // dirección pedida → descarga en curso (una sola por foto aunque la pidan a la vez la rejilla, el visor y Lugares)
+// cache.keys() recorre todo el cajón: se recorta cada 25 fotos nuevas y en la primera de cada arranque (el navegador reinicia este
+// trabajador a menudo y el contador se pierde; sin ese primer recorte el cajón podría crecer sin límite).
+const TRIM_EVERY = 25;
+let putsSinceTrim = TRIM_EVERY - 1;
 
 function jwtExpiry(token) {
   try { return (JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp || 0) * 1000; } catch { return 0; }
@@ -134,6 +139,9 @@ async function remember(key, response) {
   try {
     const cache = await caches.open(PHOTO_CACHE);
     await cache.put(key, response);
+    putsSinceTrim += 1;
+    if (putsSinceTrim < TRIM_EVERY) return;
+    putsSinceTrim = 0;
     const keys = await cache.keys();
     for (const old of keys.slice(0, Math.max(0, keys.length - PHOTO_CACHE_MAX))) await cache.delete(old);
   } catch { /* sin espacio: se vuelve a pedir la próxima vez */ }
@@ -147,11 +155,18 @@ async function privatePhoto(event, url, match) {
     if (hit) return hit;
   }
   const transform = match[1] === 'render/image' ? transformOf(url.searchParams) : null;
-  const signed = await signPhoto(key, event.clientId, match[2], transform).catch(() => null);
-  if (!signed) return fetch(request);   // sin sesión: responde Supabase (con el cajón cerrado, sin la foto)
-  const response = await fetch(signed, { method: request.method, credentials: 'omit' });
-  if (response.ok && request.method === 'GET') event.waitUntil(remember(key, response.clone()));
-  return response;
+  const download = async () => {
+    const signed = await signPhoto(key, event.clientId, match[2], transform).catch(() => null);
+    if (!signed) return fetch(request);   // sin sesión: responde Supabase (con el cajón cerrado, sin la foto)
+    const response = await fetch(signed, { method: request.method, credentials: 'omit' });
+    if (response.ok && request.method === 'GET') event.waitUntil(remember(key, response.clone()));
+    return response;
+  };
+  if (request.method !== 'GET') return download();
+  // La misma foto pedida a la vez: una sola firma y una sola descarga; cada quien recibe su copia.
+  let job = downloads.get(key);
+  if (!job) { job = download().finally(() => downloads.delete(key)); downloads.set(key, job); }
+  return (await job).clone();
 }
 
 self.addEventListener('fetch', (event) => {

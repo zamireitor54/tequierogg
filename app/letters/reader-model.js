@@ -37,6 +37,7 @@ export function readerModel(letter, nav = {}) {
   const neighbour = (l) => (l ? { id: l.id, label: l.title || ordinalLabel(l) || 'Carta', dateLabel: l.dateKey ? formatDateKey(l.dateKey, 'short') : '' } : null);
   return {
     id: letter.id,
+    preview: letter.preview === true, // vista previa del editor: sin «Ya la leí» ni marcas de lectura
     eyebrow: meta?.title || 'Cartas',
     title: titleOf(letter),
     sub,

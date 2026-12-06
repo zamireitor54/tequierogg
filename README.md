@@ -31,7 +31,7 @@ npm run dev          # vista previa local y segura en http://localhost:4173/
 | `npm run verify:chapter-two` | Revisión de los borradores del segundo año |
 | `npm run build:todo` | CSS e iconos al día y sitio publicable en `dist/site/` (no publica nada). No se llama `build` a propósito: Vercel lo ejecutaría al desplegar el servidor |
 | `npm run build:css` / `npm run build:site` | Solo una de las dos partes |
-| `npm run package:source` | ZIP limpio del código en `dist/` (`-- --sin-fotos`, `-- --dry-run`) |
+| `npm run package:source` | ZIP limpio del código en `dist/` para revisarlo, sin fotos ni documentos personales; conserva solo el último (`-- --dry-run`) |
 | `npm run clean:artifacts` | Borra salidas generadas de `.artifacts/` (solo carpetas creadas por las pruebas; nunca `keep/`) |
 | `npm start` | **Backend real** (usa `.env` y su cron envía notificaciones). Para probarlo sin envíos programados: `ZAMGE_LOCAL_CRON=0` |
 

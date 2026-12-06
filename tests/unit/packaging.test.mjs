@@ -35,15 +35,17 @@ const PRIVATE = [
   'app/viejo.js.bak', 'docs/charla.transcripcion.txt', 'node_modules/x/index.js', 'RECOVERY.local.md', 'suelto.txt', 'privado/foto.jpg',
 ];
 const PUBLIC = { 'index.html': '<!doctype html>', 'sw.js': '', 'manifest.webmanifest': '{}', 'app/main.js': 'export {};', 'content/historico/diarios.js': 'export {};', 'img/img 2.jpg': 'jpg', 'img/brand/icon.png': 'png' };
+// Fotografías y documentos personales: se publican en el sitio, pero la copia para revisar el código nunca los lleva.
+const PERSONAL = ['img/img 2.jpg', 'img/home/hero-roja-640.webp', 'img/foto.heic', 'originales/documentos/certificado.png'];
 const secret = () => ['sb', 'secret', 'A'.repeat(24)].join('_');
 const jwt = (role) => ['{"alg":"HS256"}', `{"role":"${role}","iss":"supabase"}`].map((s) => Buffer.from(s).toString('base64url')).join('.') + '.firmaDeMentira123';
 
 test('copia del código: lista de lo que sí entra', () => {
   for (const rel of PRIVATE) assert.equal(isPackaged(rel), false, rel);
-  for (const rel of [...Object.keys(PUBLIC), '.env.example', 'server.js', 'server/app.js', 'tests/unit/a.test.mjs', 'docs/architecture.md']) assert.equal(isPackaged(rel), true, rel);
-  assert.equal(isPackaged('img/img 2.jpg', { photos: false }), false);
-  assert.equal(isPackaged('img/home/hero-roja-640.webp', { photos: false }), false);
-  assert.equal(isPackaged('img/brand/icon.png', { photos: false }), true);
+  for (const rel of [...Object.keys(PUBLIC).filter((r) => !PERSONAL.includes(r)), '.env.example', 'server.js', 'server/app.js', 'tests/unit/a.test.mjs', 'docs/architecture.md', 'originales/marca/Logo Zamge.png', 'img/zg-chrome-logo.png']) assert.equal(isPackaged(rel), true, rel);
+  for (const rel of PERSONAL) assert.equal(isPackaged(rel), false, rel);
+  assert.equal(isPackaged('img/img 2.jpg', { photos: true }), true);
+  assert.equal(isPackaged('img/brand/icon.png'), true);
   assert.ok(!ROOT_DIRS.includes('data') && !ROOT_DIRS.includes('content-drafts'));
 });
 
@@ -62,6 +64,8 @@ test('copia del código: el ZIP se relee, trae huellas correctas y nada privado'
     const result = packageSource({ root, outFile: path.join(root, 'dist', 'copia.zip') });
     const entries = new Map(readZip(fs.readFileSync(result.target)).map((e) => [e.name, e.data]));
     for (const rel of PRIVATE) assert.ok(!entries.has(`ZAMGE/${rel}`), rel);
+    assert.ok(!entries.has('ZAMGE/img/img 2.jpg'), 'sin fotografías personales');
+    assert.ok(entries.has('ZAMGE/img/brand/icon.png'), 'con la marca');
     assert.ok(entries.has('ZAMGE/archive/zamge-section/mi niña/index.html'), 'nombres con eñe');
     const inventory = entries.get('ZAMGE/INVENTARIO.sha256').toString('utf8').trim().split('\n');
     assert.equal(inventory.length, result.files.length);
@@ -70,6 +74,15 @@ test('copia del código: el ZIP se relee, trae huellas correctas y nada privado'
       assert.equal(crypto.createHash('sha256').update(entries.get(`ZAMGE/${rel}`)).digest('hex'), hash, rel);
     }
     assert.throws(() => packageSource({ root, outFile: result.target }), /EEXIST/, 'no sobrescribe una copia existente');
+  } finally { remove(root); }
+});
+
+test('copia del código: se conserva solo la última de dist/ y nada ajeno se borra', () => {
+  const root = tree({ ...PUBLIC, 'dist/ZAMGE-codigo-20261205-0419.zip': 'vieja', 'dist/ZAMGE-codigo-20261205-0726-sin-fotos.zip': 'vieja', 'dist/otra.zip': 'ajena', 'dist/site/index.html': 'sitio' });
+  try {
+    const result = packageSource({ root, now: new Date('2026-12-06T12:00:00Z') });
+    assert.deepEqual(result.removed.sort(), ['ZAMGE-codigo-20261205-0419.zip', 'ZAMGE-codigo-20261205-0726-sin-fotos.zip']);
+    assert.deepEqual(fs.readdirSync(path.join(root, 'dist')).sort(), ['ZAMGE-codigo-20261206-1200.zip', 'otra.zip', 'site']);
   } finally { remove(root); }
 });
 

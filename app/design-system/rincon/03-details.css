@@ -1,0 +1,62 @@
+/* Detalles: botones para enviar, listas y la pequeña experiencia (#/detalle). Colores suaves y estáticos por detalle; una sola ráfaga de
+ * corazones finita (excepción documentada en docs/experiencias-especiales.md) y nada con movimiento reducido. */
+@layer views {
+  .rc-tone--lilac { --rc-tone: var(--zg-lavender); --rc-tone-ink: var(--zg-purple-deep); }
+  .rc-tone--rose { --rc-tone: var(--zg-rose); --rc-tone-ink: var(--zg-purple-deep); }
+  .rc-tone--night { --rc-tone: color-mix(in srgb, var(--zg-purple) 16%, var(--zg-white)); --rc-tone-ink: var(--zg-purple-deep); }
+  .rc-tone--dawn { --rc-tone: color-mix(in srgb, var(--zg-pink) 18%, var(--zg-lavender-soft)); --rc-tone-ink: var(--zg-purple-deep); }
+
+  .rc-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  @media (min-width: 600px) { .rc-detail-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .rc-detail-btn {
+    display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 76px; padding: 10px 8px;
+    border: 1px solid color-mix(in srgb, var(--rc-tone-ink) 14%, var(--zg-white)); border-radius: 16px; background: var(--rc-tone); color: var(--zg-ink);
+    font: 500 var(--zg-fs-small)/1.25 var(--zg-font-ui); text-align: center; cursor: pointer;
+    transition: transform var(--zg-dur-fast) var(--zg-ease);
+  }
+  .rc-detail-btn .rc-i { color: var(--rc-tone-ink); }
+  .rc-detail-btn:active { transform: scale(0.97); }
+  .rc-detail-btn:disabled { opacity: 0.6; cursor: default; }
+  .rc-detail-btn:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: 2px; }
+  .rc-note { min-height: 4.5rem; }
+
+  .rc-dls { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+  .rc-dl__link { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 44px; padding: 10px 12px; border: var(--zg-line); border-radius: 14px; color: var(--zg-ink); text-decoration: none; }
+  .rc-dl__link:hover { background: color-mix(in srgb, var(--zg-lavender) 45%, var(--zg-white)); }
+  .rc-dl__link:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: 2px; }
+  .rc-dl__mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--rc-tone); color: var(--rc-tone-ink); }
+  .rc-dl__body { display: grid; gap: 2px; min-width: 0; font-size: var(--zg-fs-small); }
+  .rc-dl__note { color: var(--zg-ink); overflow-wrap: anywhere; }
+  .rc-dl__body time { font-size: var(--zg-fs-xs); color: var(--zg-muted-strong); }
+
+  /* ── La experiencia ── */
+  .rc-detail {
+    width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 0; overflow: auto;
+    border: var(--zg-line); border-radius: var(--zg-r-panel); color: var(--zg-ink);
+    background: linear-gradient(180deg, var(--rc-tone, var(--zg-lavender)) 0%, var(--zg-white) 62%);
+    box-shadow: var(--zg-shadow-2);
+  }
+  .rc-detail::backdrop { background: var(--zg-ink-scrim); }
+  .rc-detail__close { position: absolute; top: 12px; right: 12px; }
+  .rc-detail__box { position: relative; display: grid; justify-items: center; gap: 14px; padding: 40px 24px 28px; text-align: center; }
+  .rc-detail__mark { position: relative; display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: var(--zg-white); border: var(--zg-line); color: var(--rc-tone-ink, var(--zg-purple)); }
+  .rc-detail__mark > .rc-i .zg-icon, .rc-detail__mark > .rc-i svg { width: 36px; height: 36px; }
+  .rc-detail__title { font-family: var(--zg-font-display); font-size: var(--zg-fs-page); font-weight: 600; line-height: 1.15; }
+  .rc-detail__heart { color: var(--zg-pink); }
+  .rc-detail__from { font-size: var(--zg-fs-small); color: var(--zg-muted-strong); }
+  .rc-detail__note { max-width: 36ch; margin: 0; padding: 14px 16px; border: var(--zg-line); border-radius: 16px; background: var(--zg-white); font-size: var(--zg-fs-body); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+  .rc-detail__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding-top: 4px; }
+
+  /* Una ráfaga: cada corazón sale del centro una sola vez y se desvanece (≈1 s, solo transform/opacity). */
+  .rc-burst { position: absolute; inset: 0; pointer-events: none; }
+  .rc-burst__heart { position: absolute; top: 50%; left: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; color: var(--zg-pink); opacity: 0; animation: rc-burst 1050ms var(--zg-ease) 120ms 1 both; }
+  .rc-burst__heart:nth-child(3n) { color: var(--zg-purple); }
+  .rc-burst__heart .zg-icon, .rc-burst__heart svg { width: 18px; height: 18px; fill: currentColor; }
+  @keyframes rc-burst {
+    0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(0.4); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(var(--s)); }
+  }
+  @media (prefers-reduced-motion: reduce) { .rc-burst { display: none; } }
+  :root[data-motion="reduce"] .rc-burst { display: none; }
+}

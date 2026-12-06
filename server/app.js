@@ -3,8 +3,9 @@
 const express = require('express');
 const { pushRoutes } = require('./http/push-routes');
 const { publicSite } = require('./http/site');
+const { rinconRoutes } = require('./http/rincon-routes');
 
-function createApp({ config, subscriptions, notifier, authenticator, root, now, log }) {
+function createApp({ config, subscriptions, notifier, authenticator, rincon = null, root, now, log }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '32kb' }));
@@ -20,7 +21,8 @@ function createApp({ config, subscriptions, notifier, authenticator, root, now, 
     if (req.method === 'OPTIONS') return res.status(204).end();
     return next();
   });
-  app.use(pushRoutes({ config, subscriptions, notifier, authenticator, now, log }));
+  app.use(pushRoutes({ config, subscriptions, notifier, authenticator, rincon, now, log }));
+  if (rincon) app.use(rinconRoutes({ rincon, authenticator, log }));
   app.use(publicSite(root, { privateSite: config.privateSite }));
   return app;
 }

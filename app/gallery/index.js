@@ -49,7 +49,33 @@ const scopeScrolls = [];          // posiciones de scroll al abrir un álbum/lug
 let admin = null;                 // administración de álbumes (albums-admin.js, cargado bajo demanda; solo con el esquema nuevo)
 let asking = false;               // «Atrás» con cambios sin guardar en el visor: se está preguntando si salir
 const body = { screen: '', stateKey: '', masonry: null, explorer: null, wrap: null, key: '', results: null, density: '', countsSig: '', scopeKey: '' };
+// Abrir una foto por enlace (desde Lugares, Inicio, una notificación…): la rejilla NO se monta detrás del visor (cientos de nodos, decenas de
+// miniaturas y módulos que nadie va a ver mientras la foto está a pantalla completa); se monta al cerrarlo si la vista se queda.
+let deferBody = false;
+// De dónde se llegó con el visor (vista de origen y texto del «Volver»): lo que se abre desde él (lugar, álbum) vuelve allí, no a la rejilla.
+let backTo = null;
+let backToArmed = false;
+const ORIGIN_BACK = { lugares: 'Volver a Lugares', home: 'Volver a Inicio', tiempo: 'Volver a Nuestro tiempo juntos' };
 const nav = { open: false, via: 'direct', id: '', openedId: '', index: 0, scroll: 0, kind: 'results', label: '', target: null, afterBack: null };
+
+const originBack = () => (ORIGIN_BACK[routeOrigin] ? { origin: routeOrigin, label: ORIGIN_BACK[routeOrigin] } : null);
+/** «Volver» de un lugar/álbum abierto desde otra vista: regresa a ella con el historial real (la entrada previa), sin ruta fija a Recuerdos. */
+function backToOrigin() { backTo = null; history.back(); }
+
+/** Monta la rejilla que se aplazó mientras la foto estaba abierta (y reanuda sus observadores). */
+function undefer() {
+  if (!deferBody) return;
+  deferBody = false;
+  if (!ui || !active) return;
+  render(store.getState(), new Set());
+  body.masonry?.resume(); body.explorer?.resume();
+}
+/** Tras cerrar el visor: si la vista se queda, se monta la rejilla; si se vuelve a la vista de origen (`leaving`), la oculta el router y no se monta. */
+function settleBody({ leaving = false } = {}) {
+  if (!deferBody) return;
+  if (!leaving) { undefer(); return; }
+  setTimeout(() => { if (active && deferBody) undefer(); }, 450);     // red de seguridad: «Atrás» no salió de Recuerdos
+}
 
 /* ── Utilidades de datos ──────────────────────────────────────────────────────────────────── */
 function buildCounts(st) {
@@ -288,11 +314,11 @@ function albumHeader(st) {
   const id = String(st.scope.value);
   const album = store.albumById(id);
   const ad = getAdmin();
-  const back = { albums: 'Volver a Álbumes', places: 'Volver a Lugares', dates: 'Volver a Fechas' }[st.mode] || 'Volver a todos';
+  const back = backTo?.label || { albums: 'Volver a Álbumes', places: 'Volver a Lugares', dates: 'Volver a Fechas' }[st.mode] || 'Volver a todos';
   return AU.view.createAlbumHeader({
     kind: 'album', title: album?.name || 'Álbum', description: album?.description || null,
     shown: st.results.length, total: album ? album.count : st.results.length, range: rangeOf(st.results),
-    backLabel: back, onBack: closeScope,
+    backLabel: back, onBack: backTo ? backToOrigin : closeScope,
     actions: album
       ? { albumId: id, onAdd: () => ad.addMemories(id), onSelect: () => ad.toggleSelectMode({ albumId: id, key: `album:${id}` }), onMenu: (btn) => ad.openMenu(btn, id) }
       : { onSelect: () => ad.toggleSelectMode({ albumId: id, key: `album:${id}` }) },
@@ -315,8 +341,9 @@ function headerFor(st) {
 }
 function headerKey(st) {
   const ready = AU ? 1 : 0;
-  if (v2Album(st)) return `album:${st.scope.value}:${st.results.length}:${albumSig(store.albumById(st.scope.value))}:${ready}`;
-  if (st.scope) return `${st.scope.type}:${st.scope.value}:${st.results.length}`;
+  const o = backTo ? `:${backTo.origin}` : '';
+  if (v2Album(st)) return `album:${st.scope.value}:${st.results.length}:${albumSig(store.albumById(st.scope.value))}:${ready}${o}`;
+  if (st.scope) return `${st.scope.type}:${st.scope.value}:${st.results.length}${o}`;
   if (isFree(st)) return `free:${st.results.length}:${store.unalbumed().length}:${st.mode}:${ready}`;
   return '';
 }
@@ -482,8 +509,8 @@ function scopeHeader(st) {
   // El valor del alcance es la clave normalizada (sin acentos ni mayúsculas): el título es el nombre real del grupo.
   const kind = { album: 'albums', place: 'places', date: 'dates' }[sc.type];
   const title = (store.groups[kind](st.results)[0]?.label) || sc.value;
-  const back = { albums: 'Volver a Álbumes', places: 'Volver a Lugares', dates: 'Volver a Fechas' }[st.mode] || 'Volver a todos';
-  return createScopeHeader({ type: sc.type, title, count: st.results.length, range: rangeOf(st.results), backLabel: back, onBack: closeScope });
+  const back = backTo?.label || { albums: 'Volver a Álbumes', places: 'Volver a Lugares', dates: 'Volver a Fechas' }[st.mode] || 'Volver a todos';
+  return createScopeHeader({ type: sc.type, title, count: st.results.length, range: rangeOf(st.results), backLabel: back, onBack: backTo ? backToOrigin : closeScope });
 }
 
 function updateScreen(screen, st) {
@@ -567,7 +594,7 @@ function closeScope() {
  * Abre el mapa interno de ZAMGE. Con `item` + `loc` (coordenadas REALES del recuerdo) lo centra en ese recuerdo con el contrato existente
  * `memory-map:spotlight-photo`; solo con un nombre de lugar usa `memory-map:focus-place`. Nunca abre Google Maps.
  */
-function openMap(place, item = null, loc = null) {
+function openMap(place, item = null, loc = null, { back = false } = {}) {
   const onShown = (e) => {
     if (e.detail?.id !== 'lugares') return;
     cleanup();
@@ -584,6 +611,7 @@ function openMap(place, item = null, loc = null) {
   const timer = setTimeout(() => cleanup(), 20000);
   function cleanup() { window.removeEventListener('zg:view-shown', onShown); clearTimeout(timer); }
   window.addEventListener('zg:view-shown', onShown);
+  if (back) { history.back(); return; }                 // se llegó desde Lugares: se vuelve a SU entrada del historial (no se apila otra)
   try { getRouter().navigate('/lugares'); } catch { cleanup(); location.hash = '#/lugares'; }
 }
 
@@ -646,9 +674,9 @@ function applyTarget(t) {
 function closedByUi() {
   nav.open = false;
   const t = closeTarget();
-  if (nav.via === 'push') { nav.target = t; history.back(); applyTarget(t); }
-  else if (nav.via === 'link') { history.back(); }
-  else { history.replaceState(null, '', '#/recuerdos'); applyTarget(t); }
+  if (nav.via === 'push') { nav.target = t; settleBody(); history.back(); applyTarget(t); }
+  else if (nav.via === 'link') { settleBody({ leaving: true }); history.back(); }
+  else { history.replaceState(null, '', '#/recuerdos'); settleBody(); applyTarget(t); }
 }
 
 /** Cierre desde una acción del visor (ver álbum / lugar): vuelve a la galería y luego ejecuta la acción. */
@@ -657,7 +685,10 @@ function leaveViewerThen(fn) {
   nav.open = false;
   if (nav.via === 'push') { nav.afterBack = fn; history.back(); return; }
   history.replaceState(null, '', '#/recuerdos');
-  fn();
+  undefer();
+  backTo = nav.via === 'link' ? originBack() : null;
+  backToArmed = true;
+  try { fn(); } finally { backToArmed = false; }
 }
 
 async function onPopState() {
@@ -685,9 +716,11 @@ async function onPopState() {
       return;
     }
     const t = closeTarget();
+    const leaving = nav.via === 'link';
     closeViewer();
     nav.open = false;
     nav.target = t;
+    settleBody({ leaving });
     applyTarget(t);
   } else if (id !== nav.id) {
     const st = store.getState();
@@ -703,6 +736,7 @@ function reconcileRoute(photo) {
     pendingId = '';
     if (missingId) { missingId = ''; render(store.getState(), new Set(['status'])); }
     if (nav.open && !asking) { closeViewer(); nav.open = false; }
+    undefer();
     return;
   }
   if (nav.open && nav.id === String(photo)) return;
@@ -716,9 +750,9 @@ function tryOpenPending() {
   if (!st.items.length && st.status !== 'ready' && st.status !== 'error') return;   // aún cargando
   const id = pendingId;
   pendingId = '';
-  if (!st.items.length) { if (st.status === 'ready') { missingId = id; render(st, new Set(['status'])); } return; }
+  if (!st.items.length) { if (st.status === 'ready') { missingId = id; deferBody = false; render(st, new Set(['status'])); } return; }
   const item = store.get(id) || st.items.find((x) => String(x.id) === id);
-  if (!item) { missingId = id; render(st, new Set(['status'])); announce('Ese recuerdo ya no está.'); return; }
+  if (!item) { missingId = id; deferBody = false; render(st, new Set(['status'])); announce('Ese recuerdo ya no está.'); return; }
   const inResults = st.results.some((x) => String(x.id) === id);
   if (nav.open && isViewerOpen()) {                        // el enlace cambió con el visor abierto: solo cambia de recuerdo
     const list = inResults ? st.results : st.items;
@@ -789,7 +823,12 @@ const actions = {
   openAlbum: (ref) => leaveViewerThen(() => { store.clearFilters(); store.openScope({ type: 'album', value: albumRef(ref) }); scrollToBar(); }),
   openPlace: (place) => leaveViewerThen(() => { store.clearFilters(); store.openScope({ type: 'place', value: place }); scrollToBar(); }),
   // «Ver en nuestro mapa»: el mapa interno centrado en el recuerdo (coordenadas reales). Distinto de openPlace («Ver recuerdos de este lugar»).
-  viewMap: (item, loc) => leaveViewerThen(() => openMap(String(loc?.label || item?.map_location || item?.place || '').trim(), item, loc)),
+  viewMap: (item, loc) => {
+    const place = String(loc?.label || item?.map_location || item?.place || '').trim();
+    // Se llegó desde Lugares: «Ver en nuestro mapa» vuelve a esa misma entrada (Atrás no pasa por la rejilla de Recuerdos)
+    if (nav.via === 'link' && routeOrigin === 'lugares') { closeViewer(); nav.open = false; openMap(place, item, loc, { back: true }); return; }
+    leaveViewerThen(() => openMap(place, item, loc));
+  },
   addLocation: (item) => changeLocation(item),
   editLocation: (item) => changeLocation(item),
 };
@@ -808,9 +847,12 @@ function render(st, changed) {
   toolbar.update(st);
   tabs.update(st.mode);
   lazyAlbums(st);
-  paintBody(st);
-  paintToday(st);
-  if (admin) admin.sync(st, { onGrid: body.screen === 'grid', key: selectionKey(st) });
+  if (backTo && !backToArmed && !st.scope) backTo = null;
+  if (!deferBody) {
+    paintBody(st);
+    paintToday(st);
+    if (admin) admin.sync(st, { onGrid: body.screen === 'grid', key: selectionKey(st) });
+  }
   syncViewer(st, changed);
   tryOpenPending();
   ui.root.dataset.status = st.status;
@@ -850,7 +892,8 @@ export default {
   native: true,
   title: 'Recuerdos',
 
-  async mount(host) {
+  async mount(host, ctx) {
+    deferBody = !!ctx?.params?.photo;                   // una foto abierta por enlace: ni el primer pintado monta la rejilla detrás del visor
     await galleryStyles();
     root = host;
 
@@ -883,13 +926,14 @@ export default {
     if (!ui) return;
     active = true;
     routeOrigin = document.documentElement.dataset.view || '';
+    deferBody = !!ctx?.params?.photo;
     if (!off) {
       off = store.subscribe((st, changed) => render(st, changed || new Set()));
       render(store.getState(), new Set());              // pintado inicial sin tratarlo como un cambio del usuario (no mueve el scroll)
     }
     window.removeEventListener('popstate', onPopState);
     window.addEventListener('popstate', onPopState);
-    body.masonry?.resume(); body.explorer?.resume();
+    if (!deferBody) { body.masonry?.resume(); body.explorer?.resume(); }
     store.init().catch(() => {});                     // idempotente: SDK + sesión + fotos + perfiles
     reconcileRoute(ctx?.params?.photo ? String(ctx.params.photo) : '');
     if (nav.target) { const t = nav.target; nav.target = null; applyTarget(t); }   // después del scroll del router
@@ -902,7 +946,7 @@ export default {
     toolbar?.closeAll();
     admin?.closeAll();
     clearTimeout(announceTimer); clearTimeout(noteTimer);
-    pendingId = ''; nav.target = null; nav.afterBack = null; asking = false;
+    pendingId = ''; nav.target = null; nav.afterBack = null; asking = false; deferBody = false; backTo = null;
     if (nav.open) { closeViewer(); nav.open = false; }      // p. ej. «Atrás» hacia Inicio con el visor abierto
     body.masonry?.pause(); body.explorer?.pause();
   },

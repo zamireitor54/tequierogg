@@ -27,7 +27,7 @@ function hasSecret(req, secret) {
   return given.length === expected.length && crypto.timingSafeEqual(given, expected);
 }
 
-function pushRoutes({ config, subscriptions, notifier, authenticator = createAuthenticator({ auth: null }), now = () => new Date(), log = console }) {
+function pushRoutes({ config, subscriptions, notifier, authenticator = createAuthenticator({ auth: null }), rincon = null, now = () => new Date(), log = console }) {
   const router = express.Router();
   const guard = (label, message, handler) => async (req, res) => {
     try { await handler(req, res); } catch (error) {
@@ -117,7 +117,10 @@ function pushRoutes({ config, subscriptions, notifier, authenticator = createAut
   router.get('/api/cron/send-daily', guard('Error en cron diario push:', 'No se pudo ejecutar el cron diario.', async (req, res) => {
     if (!config.cronSecret) return res.status(403).json({ error: 'Cron desactivado: configura CRON_SECRET.' });
     if (!hasSecret(req, config.cronSecret)) return res.status(401).json({ error: 'No autorizado.' });
-    return res.json({ ok: true, result: await notifier.sendDaily({ ignorePreferredTime: true }) });
+    const result = await notifier.sendDaily({ ignorePreferredTime: true });
+    // Las cartas programadas «con aviso» salen con el mensajito del día (el cron de Vercel corre una vez al día).
+    const scheduled = rincon ? await rincon.deliverScheduled().catch((error) => { log.error('Avisos programados:', error?.message || error); return { failed: true }; }) : null;
+    return res.json({ ok: true, result, scheduled });
   }));
 
   return router;

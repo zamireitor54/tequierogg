@@ -1,0 +1,18 @@
+/* Nuestro espacio digital: cifras con barra (el número también va en texto) y desgloses. */
+@layer views {
+  .rc-space { display: grid; gap: var(--zg-home-gap); }
+  .rc-space__foot { display: grid; gap: 8px; justify-items: start; }
+  .rc-space__foot a { color: var(--zg-purple); }
+  .rc-usage { display: grid; gap: 8px; }
+  .rc-usage__big { font-family: var(--zg-font-display); font-size: var(--zg-fs-page); font-weight: 600; line-height: 1.1; }
+  .rc-usage__big span { font-family: var(--zg-font-ui); font-size: var(--zg-fs-small); font-weight: 400; color: var(--zg-muted-strong); }
+  .rc-meter { position: relative; height: 10px; overflow: hidden; border-radius: 999px; background: var(--zg-lavender); }
+  .rc-meter__fill { position: absolute; inset: 0; transform-origin: left center; border-radius: inherit; background: var(--zg-purple); }
+  .rc-buckets { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; }
+  .rc-bucket { display: grid; gap: 6px; padding-top: 10px; border-top: var(--zg-line); }
+  .rc-bucket__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: var(--zg-fs-small); }
+  .rc-bucket__head span { color: var(--zg-muted-strong); }
+  .rc-types { display: grid; gap: 4px; padding: 0; margin: 0; list-style: none; }
+  .rc-types li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: var(--zg-line); font-size: var(--zg-fs-small); }
+  .rc-types li span:last-child { font-variant-numeric: tabular-nums; color: var(--zg-ink); white-space: nowrap; }
+}

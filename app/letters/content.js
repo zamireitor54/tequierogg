@@ -11,6 +11,7 @@
 import { CHAPTER_ONE, chapterDateKey, isDateKey, bogotaToday, toKey, storyYearOf } from './dates.js';
 import { COLLECTION_IDS, buildCatalog, chapterOneSummary, chapterSummary } from './catalog.js';
 import { buildChapterTwoLetters, loadChapterTwoSource } from './chapter-two.js';
+import { applyRevisions, normalizeRevisionRows } from './revisions.js';
 
 /** Encabezado original del panel de las cartas mensuales en el calendario antiguo. */
 export const MONTHLY_GREETING = 'Feliz mes, mi cielo';
@@ -150,7 +151,7 @@ export function createLettersContent(deps = {}) {
   const todayFn = deps.today || (() => bogotaToday());
   const loadChapterTwo = deps.loadChapterTwo === undefined ? () => loadChapterTwoSource() : deps.loadChapterTwo;
 
-  const parts = { messages: null, monthly: deps.monthly || null };
+  const parts = { messages: null, monthly: deps.monthly || null, revisions: [] };
   const errors = {};
   let chapterTwo = { state: 'idle', source: 'none', counts: {}, problems: [], errors: {} }; // idle | none | ready | error (aparte de `status`)
   let secondYear = { letters: [], problems: [], parts: {} };
@@ -173,7 +174,7 @@ export function createLettersContent(deps = {}) {
     for (const l of built.letters) offsets[l.collection] = Math.max(offsets[l.collection] ?? 0, l.order + 1);
     secondYear = buildChapterTwoLetters(parts.chapterTwo?.data, offsets);
     chapterTwo = { ...chapterTwo, state: chapterTwoFailed ? 'error' : parts.chapterTwo ? (parts.chapterTwo.data ? 'ready' : 'none') : chapterTwo.state, source: parts.chapterTwo?.source || 'none', counts: Object.fromEntries(Object.entries(secondYear.parts).map(([k, v]) => [k, v.count])), parts: secondYear.parts, problems: [...secondYear.problems] };
-    all = Object.freeze([...built.letters, ...secondYear.letters, ...custom]);
+    all = Object.freeze(applyRevisions([...built.letters, ...secondYear.letters, ...custom], parts.revisions));
     index = new Map(all.map((l) => [l.id, l]));
     folds = new WeakMap();
     sequence = all.filter((l) => l.dateKey).sort((a, b) => (a.dateKey < b.dateKey ? -1 : a.dateKey > b.dateKey ? 1 : (SEQUENCE_PRIORITY[a.collection] ?? 9) - (SEQUENCE_PRIORITY[b.collection] ?? 9) || a.order - b.order));
@@ -191,7 +192,7 @@ export function createLettersContent(deps = {}) {
       if (loadChapterTwo && !chapterTwoTried) {
         chapterTwoTried = true; // una vez por día y sesión: lo que no hay publicado no se vuelve a pedir en cada pantalla
         const askedOn = todayFn();
-        jobs.push(Promise.resolve().then(loadChapterTwo).then((r) => { parts.chapterTwo = r && typeof r === 'object' ? { source: r.source || 'none', data: r.data || null } : { source: 'none', data: null }; chapterTwo = { ...chapterTwo, errors: { ...(r?.errors || {}) } }; chapterTwoFailed = false; if (r?.retry) { chapterTwoTried = false; chapterTwoDay = null; } else chapterTwoDay = askedOn; })   // retry: aún sin sesión
+        jobs.push(Promise.resolve().then(loadChapterTwo).then((r) => { parts.chapterTwo = r && typeof r === 'object' ? { source: r.source || 'none', data: r.data || null } : { source: 'none', data: null }; parts.revisions = normalizeRevisionRows(r?.revisions); chapterTwo = { ...chapterTwo, errors: { ...(r?.errors || {}) } }; chapterTwoFailed = false; if (r?.retry) { chapterTwoTried = false; chapterTwoDay = null; } else chapterTwoDay = askedOn; })   // retry: aún sin sesión
           .catch((e) => { chapterTwoFailed = true; chapterTwoDay = askedOn; parts.chapterTwo = { source: 'none', data: null }; chapterTwo = { ...chapterTwo, errors: { all: String(e?.message || e) } }; }));
       }
       await Promise.all(jobs);
@@ -212,9 +213,17 @@ export function createLettersContent(deps = {}) {
     if (!loadChapterTwo || loading) return false;
     if (signedIn) return !chapterTwoTried;
     if (!parts.chapterTwo?.data) return false;
-    parts.chapterTwo = null; chapterTwoTried = false; chapterTwoDay = null;
+    parts.chapterTwo = null; parts.revisions = []; chapterTwoTried = false; chapterTwoDay = null;
     rebuild();
     return true;
+  }
+
+  /** Vuelve a pedir lo privado (segundo capítulo y versiones) aunque ya se haya pedido hoy: tras guardar en «Mis palabras». Lo anterior se
+   * conserva hasta que llegue lo nuevo. */
+  async function refreshPrivate() {
+    if (loading) await loading.catch(() => {});
+    if (loadChapterTwo) chapterTwoTried = false;
+    return load();
   }
 
   const isLoaded = () => status === 'ready' || status === 'partial';
@@ -304,7 +313,7 @@ export function createLettersContent(deps = {}) {
   }
 
   return {
-    load, sessionChanged, isLoaded, status: () => ({ status, errors: { ...errors }, problems: [...state.problems] }),
+    load, sessionChanged, refreshPrivate, isLoaded, status: () => ({ status, errors: { ...errors }, problems: [...state.problems] }),
     letters: () => all, byId, lettersOf, available, forDate, monthlyDateKeys, customDateKeys, chapterTwoDateKeys, catalog, summary, summaryOf, chapterTwoInfo, yearsOf,
     adjacentInCollection, adjacentByDate, search, excerpt: excerptOf, pickFeatured, setCustomLetters,
   };

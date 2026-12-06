@@ -78,7 +78,7 @@ Fuente: `app/design-system/home.css` (+ tokens `--zg-home-*` en `tokens.css`) y 
 
 | Ancho | Composición |
 |---|---|
-| < 768 | encabezado compacto (saludo + «Sorpréndeme») → **mensaje del día** (visible sin desplazarse, encima de la barra inferior) → **calendario** a ancho completo en vista de semana (se expande al mes) con «Nuestra biblioteca» → portada con la foto impresa → «Nuestro tiempo juntos» → accesos (Recuerdos, Lugares, Cartas, Cuadernos) → Nuestros cuadernos → Pequeños detalles → pie |
+| < 768 | encabezado compacto (saludo + «Un recuerdo contigo ♡») → **mensaje del día** (visible sin desplazarse, encima de la barra inferior) → **calendario** a ancho completo en vista de semana (se expande al mes) con «Nuestra biblioteca» → portada con la foto impresa → «Nuestro tiempo juntos» → accesos (Recuerdos, Lugares, Cartas, Cuadernos) → Nuestros cuadernos → Pequeños detalles → pie |
 | 768–1199 | mensaje (7/12) + calendario (5/12) a la misma altura; portada de ancho completo; tiempo + accesos en dos columnas; cuadernos + detalles en dos columnas |
 | ≥ 1200 | 12 columnas: fila 1 mensaje ≈ 65 % + calendario ≈ 35 % (misma altura, todo en la primera pantalla de 900 px); fila 2 portada + [tiempo + accesos] (misma altura); fila 3 cuadernos + detalles. A 1920 el contenido útil no pasa de 1840 px y el extracto del mensaje se alarga (520 caracteres) para que la tarjeta no quede vacía |
 

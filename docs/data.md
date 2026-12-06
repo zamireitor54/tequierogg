@@ -10,7 +10,9 @@
 | Lugares | no hay tabla: son el texto `place` y las coordenadas de cada recuerdo (`gallery/places.js`, vista derivada en `places/model.js`) | al guardar el recuerdo |
 | Autores | `profiles` + columnas de autoría fijadas al crear (`gallery/authorship.js`) | perfil: `photo-service` |
 | Notas de Cuadernos | tabla `notes` | `app/notebooks/notes-service.js` |
-| Cartas nuevas, capítulos, favoritas, lecturas | tablas de `sql/cartas-nuevas.sql` (**sin ejecutar**) | `app/letters/letter-service.js` |
+| Cartas nuevas, capítulos, favoritas, lecturas | tablas de `sql/cartas-nuevas.sql` | `app/letters/letter-service.js` |
+| Revisiones de los textos (los originales no se tocan) | tabla `content_revisions`; lo vigente, `content_effective()` (`docs/rincon.md`) | `app/rincon/service.js` |
+| Lo que cada cuenta comparte, detalles entre los dos | `couple_sharing`, `shared_activity`, `love_details` (`sql/rincon.sql`) | `app/rincon/service.js`, `app/services/shared-activity.js`; los detalles los envía el servidor |
 | Sesión | Supabase Auth (cliente único creado por `photo-service`); los cambios se anuncian con `zg:session` | `gallery/auth-ui.js` |
 | Suscripciones push | tabla `push_subscriptions` o `data/push-subscriptions.json` (privado) | `server/repositories/subscriptions.js` |
 

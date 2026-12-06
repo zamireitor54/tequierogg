@@ -37,7 +37,7 @@ try {
   await open('2026-12-03T10:00:00-05:00');
   t('no existe «Momentos que guardamos» (ni su lista, paginador o tarjetas)', !(await ev(`!!document.querySelector('#home-memories, #home-memories-section, .home-memory, .home-pager, .home-memories') || /Momentos que guardamos/.test(document.querySelector('#view-home').textContent)`)));
   t('no hay enlaces ni accesos a Universo en Inicio', !(await ev(`!!document.querySelector('#view-home a[href*="universo"], #view-home [data-nav="universo"]') || /Universo/.test(document.querySelector('#view-home').textContent)`)));
-  t('se conservan: frase principal, foto con dedicatoria, saludo, Sorpréndeme, tiempo juntos y pequeños detalles', await ev(`(() => { const v = document.querySelector('#view-home'); return /Qué bonito es coincidir contigo\\./.test(v.querySelector('.home-title').textContent) && !!v.querySelector('.home-photo__frame img') && !!v.querySelector('.home-dedication').textContent.trim() && /mi niña/.test(v.querySelector('#home-greeting').textContent) && !!v.querySelector('.home-surprise') && !!v.querySelector('#home-time') && /Pequeños detalles para ti/.test(v.textContent); })()`));
+  t('se conservan: frase principal, foto con dedicatoria, saludo, Un recuerdo contigo, tiempo juntos y pequeños detalles', await ev(`(() => { const v = document.querySelector('#view-home'); return /Qué bonito es coincidir contigo\\./.test(v.querySelector('.home-title').textContent) && !!v.querySelector('.home-photo__frame img') && !!v.querySelector('.home-dedication').textContent.trim() && /mi niña/.test(v.querySelector('#home-greeting').textContent) && !!v.querySelector('.home-recuerdo') && !!v.querySelector('#home-time') && /Pequeños detalles para ti/.test(v.textContent); })()`));
   t('un solo <h1> en la vista y todos los enlaces y botones tienen nombre', await ev(`document.querySelectorAll('#view-home h1').length === 1 && [...document.querySelectorAll('#view-home a, #view-home button')].every((e) => (e.textContent.trim() || e.getAttribute('aria-label')))`));
 
   /* ── 2. Mensaje del día: una carta real, con su fecha, nunca inventada ───────────────────── */
@@ -214,7 +214,7 @@ try {
   await pg.press('Escape', { code: 'Escape', vk: 27 }); await pg.sleep(1200);
   t('al cerrar, Inicio queda exactamente como estaba (ruta, scroll y vista)', (await atHome()) && Math.abs((await ev('scrollY')) - y0) <= 2 && !(await ev(`!!document.querySelector('.nb-frame')`)), J({ h: await hash(), y: await ev('scrollY'), y0 }));
 
-  /* ── 6. Accesos rápidos, pequeños detalles y Sorpréndeme ─────────────────────────────────── */
+  /* ── 6. Accesos rápidos, pequeños detalles y Un recuerdo contigo ─────────────────────────────────── */
   t('accesos rápidos: Recuerdos, Lugares, Cartas y Cuadernos', await ev(`[...document.querySelectorAll('.home-quick__item')].map((a) => a.getAttribute('href') + ':' + a.textContent.trim()).join() === '#/recuerdos:Recuerdos,#/lugares:Lugares,#/cartas:Cartas,#/cuadernos:Cuadernos'`));
   await pg.click('.home-quick__item[href="#/cuadernos"]'); await pg.waitFor(`document.querySelector('.nb-frame')`, 25000); await pg.sleep(600);
   t('«Cuadernos» de los accesos también abre sobre Inicio', (await hash()).startsWith('#/cuadernos') && !(await ev(`document.querySelector('#view-home').hidden`)));
@@ -227,9 +227,43 @@ try {
   await pg.click('.home-row[href="#/cartas?col=reasons"]'); await pg.waitFor(`document.querySelector('[data-view=cartas]:not([hidden]) .lt-chead')`, 25000); await pg.sleep(500);
   t('«100 razones» abre esa colección en Cartas', (await hash()) === '#/cartas?col=reasons' && !(await ev(`!!document.querySelector('dialog.zg-sheet[open]')`)));
   await open('2026-12-03T10:00:00-05:00');
-  await pg.click('.home-surprise'); await pg.waitFor(`document.querySelector('dialog.zg-sheet[open]')`, 15000);
-  t('«Sorpréndeme» sigue funcionando', true);
+  // «Un recuerdo contigo ♡»: un recuerdo REAL de la galería (foto, fecha, lugar y mensaje solo si existen), otro distinto cada vez y el visor de Recuerdos
+  const dbRows = pg.db.photos;
+  const memoryNow = async () => JSON.parse(await ev(`JSON.stringify((() => { const q = (s) => document.querySelector(s); const vis = (e) => !!e && !e.hidden; const img = q('.zg-memory__photo img');
+    return { src: img ? img.src : '', alt: img ? img.alt : '', date: vis(q('.zg-memory__date')) ? q('.zg-memory__date').textContent : '', place: vis(q('.zg-memory__place')) ? q('.zg-memory__place').textContent.trim() : '', msg: vis(q('.zg-memory__msg')) ? q('.zg-memory__msg').textContent : '',
+      ded: q('.zg-memory__dedic').textContent, title: q('.zg-sheet__title').textContent, over: document.documentElement.scrollWidth - innerWidth, again: q('.zg-sheet__foot .zg-btn--secondary').textContent, full: q('.zg-sheet__foot .zg-btn--primary').textContent, fullOn: !q('.zg-sheet__foot .zg-btn--primary').hidden && !q('.zg-sheet__foot .zg-btn--primary').disabled }; })())`));
+  const rowOf = (m) => dbRows.find((r) => { const k = String(r.url).split('/object/public/')[1]?.split('?')[0]; return !!k && m.src.includes(k); });
+  const LONG = (d) => { const [y, mo, da] = d.split('-').map(Number); return `${da} de ${['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][mo - 1]} de ${y}`; };
+  await pg.click('.home-recuerdo'); await pg.waitFor(`document.querySelector('dialog.zg-sheet[open]')`, 15000);
+  await pg.waitFor(`document.querySelector('.zg-memory__photo')?.dataset.state === 'ready'`, 20000);
+  const seenSrc = new Set();
+  let honest = true; let detail = '';
+  for (let i = 0; i < 5; i += 1) {
+    const m = await memoryNow();
+    const row = rowOf(m);
+    const okRow = !!row
+      && m.date === (row.date ? LONG(String(row.date).slice(0, 10)) : '')
+      && m.place === (String(row.place || row.map_location || '').trim())
+      && m.msg.trim() === String(row.caption || '').trim();
+    if (!okRow) { honest = false; detail = J({ m, row: row && { date: row.date, place: row.place, caption: row.caption } }); }
+    seenSrc.add(m.src);
+    if (i < 4) { await ev(`document.querySelector('.zg-sheet__foot .zg-btn--secondary').click()`); await pg.waitFor(`document.querySelector('.zg-memory__photo')?.dataset.state === 'ready' && !document.querySelector('.zg-sheet__foot .zg-btn--secondary').disabled && document.querySelector('.zg-memory__photo img').src !== ${J(m.src)}`, 20000); }
+  }
+  t('«Un recuerdo contigo ♡» abre una hoja con una foto real y su título', (await memoryNow()).title === 'Un recuerdo contigo ♡' && !!(await memoryNow()).src, J(await memoryNow()));
+  t('…con fecha, lugar y mensaje EXACTOS del recuerdo y nada inventado (sin dato, sin línea)', honest, detail);
+  t('…«Mostrar otro recuerdo» da uno distinto cada vez (5 seguidos, ninguno repetido)', seenSrc.size === 5, J([...seenSrc].length));
+  const m0 = await memoryNow();
+  t('…con dedicatoria corta y los botones «Mostrar otro recuerdo» / «Ver recuerdo completo»', !!m0.ded.trim() && m0.again === 'Mostrar otro recuerdo' && m0.full === 'Ver recuerdo completo' && m0.fullOn, J(m0));
+  t('…sin desbordes horizontales', m0.over <= 0, String(m0.over));
+  const idOpened = rowOf(m0)?.id;
+  await ev(`document.querySelector('.zg-sheet__foot .zg-btn--primary').click()`);
+  await pg.waitFor(`!!document.querySelector('dialog.gw[open]')`, 25000);
+  t('«Ver recuerdo completo» abre ESE recuerdo en el visor de Recuerdos', (await hash()) === `#/recuerdos?photo=${encodeURIComponent(String(idOpened))}` && !(await ev(`!!document.querySelector('dialog.zg-sheet[open]')`)), `${await hash()} ${idOpened}`);
+  await pg.click('.gw__close'); await pg.waitFor(`!document.querySelector('dialog.gw[open]')`, 8000); await pg.sleep(900);
+  t('al cerrar el visor se vuelve a Inicio (el origen real), sin hoja fantasma', (await atHome()) && (await ev(`document.documentElement.dataset.view`)) === 'home' && !(await ev(`!!document.querySelector('dialog[open]')`)), J({ h: await hash(), v: await ev(`document.documentElement.dataset.view`) }));
+  await ev(`document.querySelector('.home-recuerdo').click()`); await pg.waitFor(`document.querySelector('dialog.zg-sheet[open]')`, 15000);
   await pg.press('Escape', { code: 'Escape', vk: 27 }); await pg.sleep(500);
+  t('Esc cierra la hoja y deja la ruta en Inicio', (await atHome()) && !(await ev(`!!document.querySelector('dialog.zg-sheet[open]')`)), await hash());
 
   /* ── 7. Rendimiento y ciclo de vida ──────────────────────────────────────────────────────── */
   pg.mock.clearRequests(); // pg.requests acumula entre navegaciones: aquí solo cuenta esta carga de Inicio
@@ -272,7 +306,7 @@ try {
     t(`${w}: tiempo y accesos en dos columnas; cuadernos y detalles en dos columnas`, Math.abs(L.time.t - L.world.t) <= 2 && L.world.l > L.time.l && Math.abs(L.books.t - L.details.t) <= 1 && L.details.l > L.books.l, J({ time: [L.time.l, L.time.t], world: [L.world.l, L.world.t] }));
     await shot(pg, `inicio-${w}`);
   }
-  // Con letra grande del sistema nada se sale por la derecha (calendario, «Sorpréndeme», barra inferior)
+  // Con letra grande del sistema nada se sale por la derecha (calendario, «Un recuerdo contigo», barra inferior)
   for (const [w, mobile] of [[320, true], [360, true], [390, true], [768, true]]) {
     await pg.viewport(w, 844, { dpr: 1, mobile }); await open('2026-12-03T10:00:00-05:00');
     for (const size of ['150%', '200%']) {

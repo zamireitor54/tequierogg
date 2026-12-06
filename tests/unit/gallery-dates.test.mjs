@@ -23,6 +23,7 @@ function blocksOf(ds, P, per = 8) {
 const overlap = (a, b) => a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
 const MOBILE_WIDTHS = [304, 366, 406];
 const DESKTOP_WIDTHS = [720, 1000, 1392, 1872, 2500];
+const BAND_WIDTHS = [320, 366, 406, ...DESKTOP_WIDTHS];             // las bandas se afinan para teléfonos reales (≥ 320 px); a 304 px un mes de 8 fotos ni cabe
 
 /** Invariantes comunes: dentro del ancho, sin solapes, años como barrera, fotos dentro de su mes. */
 function checkGeometry(blocks, P, { placed, height }, label) {
@@ -104,19 +105,17 @@ test('compose: cada variante respeta la proporción real, queda dentro del ancho
   assert.ok(RATIO_MIN < 1 && RATIO_MAX > 1);
 });
 
-test('móvil (< 640): invariantes en 3 anchos × 15 conjuntos; layoutFlow delega en el empaquetado por el hueco más bajo', () => {
+test('móvil (< 640), empaquetado por columnas (solo respaldo de las bandas): invariantes en 3 anchos × 15 conjuntos', () => {
   for (let seed = 1; seed <= 15; seed += 1) {
     const ds = dataset(seed, 24);
     for (const W of MOBILE_WIDTHS) {
       const P = profileFor(W); const blocks = blocksOf(ds, P);
-      const r = packFlow(blocks, P);
-      checkGeometry(blocks, P, r, `móvil ${W}`);
-      assert.deepEqual(layoutFlow(blocks, P, { final: true }).placed, r.placed, 'misma colocación que el motor móvil de siempre');
+      checkGeometry(blocks, P, packFlow(blocks, P), `móvil ${W}`);
     }
   }
 });
 
-test('móvil: determinista y estable (añadir meses al final no mueve los ya colocados salvo el último)', () => {
+test('móvil, empaquetado por columnas: determinista y estable (añadir meses al final no mueve los ya colocados salvo el último)', () => {
   const ds = dataset(5, 20); const P = profileFor(366); const blocks = blocksOf(ds, P);
   const full = packFlow(blocks, P).placed;
   assert.deepEqual(packFlow(blocks, P).placed, full, 'misma entrada, misma salida');
@@ -126,40 +125,55 @@ test('móvil: determinista y estable (añadir meses al final no mueve los ya col
   }
 });
 
-test('móvil 390: 38 % + 62 %, dos grupos horizontales apilados, tiras debajo y el destacado a todo el ancho', () => {
-  const P = profileFor(366);
-  const blocks = [
-    { type: 'year', label: '2026' },
-    { type: 'month', key: 'nov', n: 1, ratios: [0.67] },
-    { type: 'month', key: 'jul', n: 2, ratios: [1.5, 1.33] },
-    { type: 'month', key: 'jun', n: 4, ratios: [1.5, 0.75, 1.33, 1] },
-    { type: 'month', key: 'may', n: 1, ratios: [1.5] },
-    { type: 'month', key: 'abr', n: 1, ratios: [1.33] },
-    { type: 'month', key: 'feb', n: 40, ratios: [0.75, 1.5, 1, 1.33, 0.67] },
-    { type: 'month', key: 'ene', n: 3, ratios: [1.5, 1.33, 0.75] },
-  ];
-  const { placed } = layoutFlow(blocks, P, { final: true });
-  const by = Object.fromEntries(placed.filter((p) => p.type === 'month').map((p) => [p.key, p]));
-  assert.equal(by.nov.span, 3); assert.equal(by.nov.x, 0);
-  assert.ok(Math.abs(by.nov.w / P.W - 0.38) < 0.03, `el vertical mide ${(by.nov.w / P.W * 100).toFixed(0)} %`);
-  assert.equal(by.jul.span, 5); assert.ok(by.jul.x > by.nov.x + by.nov.w, 'julio a la derecha del vertical');
-  assert.ok(by.jun.y >= by.jul.y + by.jul.h, 'junio debajo de julio');                // junto al vertical (5 uds.) o a todo el ancho, según el coste; nunca montado
-  assert.ok(Math.abs((by.jul.w + by.nov.w + P.gap) - P.W) <= 2, 'las dos zonas llenan el ancho');
-  assert.equal(by.may.kind, 'strip'); assert.equal(by.may.w, Math.round(widthOfSpan(P, 8)));
-  assert.equal(by.abr.kind, 'strip');
-  assert.ok(by.may.y >= Math.max(by.nov.y + by.nov.h, by.jun.y + by.jun.h) - 1, 'las tiras van debajo del bloque');
-  assert.equal(by.feb.span, 8); assert.equal(by.feb.rects.length, 5, '5 fotos visibles en el destacado móvil (+35)');
-  assert.ok(by.jul.rects.every((r) => r.h <= by.jul.h) && by.jul.h < 200, 'julio es un grupo horizontal compacto');
+/** Mayor hueco vacío bajo un mes (dentro de su año): hasta el siguiente mes que ocupa esa franja o, si es el último de su columna, hasta el borde inferior de su banda. */
+function worstHoleUnder(placed, P) {
+  const sections = []; let cur = [];
+  for (const p of placed) { if (p.type === 'year') { cur = []; sections.push(cur); } else cur.push(p); }
+  let worst = 0;
+  for (const ms of sections) {
+    const bandBottom = new Map(); for (const m of ms) bandBottom.set(m.band, Math.max(bandBottom.get(m.band) || 0, m.y + m.h));
+    for (const a of ms) {
+      const below = ms.filter((b) => b !== a && b.band === a.band && b.y >= a.y + a.h - 1 && b.x < a.x + a.w - 4 && b.x + b.w > a.x + 4).sort((x, y) => x.y - y.y)[0];
+      const gap = below ? below.y - (a.y + a.h) - P.gap : bandBottom.get(a.band) - (a.y + a.h);
+      worst = Math.max(worst, gap);
+    }
+  }
+  return worst;
+}
+
+test('móvil: noviembre (1 vertical) junto a julio (2 horizontales) y el resto del año, sin huecos bajo ningún mes y con cada foto en su proporción', () => {
+  for (const W of [340, 366, 390, 406, 430]) {
+    const P = profileFor(W);
+    const mk = (key, n, rs) => ({ type: 'month', key, n, ratios: rs.slice(0, shownCount(n, P)) });
+    const blocks = [
+      { type: 'year', label: '2026' },
+      mk('nov', 1, [0.67]), mk('jul', 2, [1.5, 1.33]), mk('jun', 4, [1.5, 0.75, 1.33, 1]), mk('may', 1, [1.5]), mk('abr', 1, [1.33]),
+      mk('feb', 40, [0.75, 1.5, 1, 1.33, 0.67]), mk('ene', 3, [1.5, 1.33, 0.75]),
+    ];
+    const res = layoutFlow(blocks, P, { final: true });
+    checkGeometry(blocks, P, res, `móvil ${W}`);
+    const by = Object.fromEntries(res.placed.filter((p) => p.type === 'month').map((p) => [p.key, p]));
+    assert.ok(worstHoleUnder(res.placed, P) <= 12, `${W}: hueco de ${worstHoleUnder(res.placed, P)} px bajo un mes`);
+    const e = emptyStats(res.placed, P, res.height);
+    assert.ok(e.avoidableNoTail <= 0.02 && e.gross <= 0.08, `${W}: vacío bruto ${(e.gross * 100).toFixed(1)} % · evitable ${(e.avoidableNoTail * 100).toFixed(1)} %`);
+    // el vertical y los dos horizontales nunca se montan: si comparten banda, terminan a la misma altura
+    if (by.nov.band === by.jul.band) assert.ok(Math.abs((by.nov.y + by.nov.h) - (by.jul.y + by.jul.h)) <= 1 || by.jul.y > by.nov.y, `${W}: noviembre y julio no cierran juntos`);
+    assert.equal(by.feb.rects.length, 5, `${W}: 5 fotos visibles en el destacado móvil (+35)`);
+    for (const m of Object.values(by)) for (const r of m.rects) {
+      const q = clampRatio(blocks.find((b) => b.key === m.key).ratios[r.i]);
+      assert.ok(Math.abs(r.w / r.h - q) / q * Math.min(r.w, r.h) <= 1.7, `${W} ${m.key}: proporción alterada (${(r.w / r.h).toFixed(3)} vs ${q})`);
+    }
+  }
 });
 
-test('escritorio (bandas): invariantes, orden visual = orden del DOM y fotos con su proporción natural en 5 anchos × 15 conjuntos', () => {
+test('bandas (móvil y escritorio): invariantes, orden visual = orden del DOM y fotos con su proporción natural en 8 anchos × 15 conjuntos', () => {
   let months = 0;
   for (let seed = 1; seed <= 15; seed += 1) {
     const ds = dataset(seed, 24);
-    for (const W of DESKTOP_WIDTHS) {
+    for (const W of BAND_WIDTHS) {
       const P = profileFor(W); const blocks = blocksOf(ds, P);
       const res = layoutFlow(blocks, P, { final: true });
-      checkGeometry(blocks, P, res, `escritorio ${W}`);
+      checkGeometry(blocks, P, res, `bandas ${W}`);
       let lastBand = -1; let lastX = -1; let lastY = -1;
       res.placed.forEach((p, i) => {
         if (p.type !== 'month') { lastBand = -1; lastX = -1; lastY = -1; return; }
@@ -176,13 +190,13 @@ test('escritorio (bandas): invariantes, orden visual = orden del DOM y fotos con
       });
     }
   }
-  assert.equal(months, 15 * DESKTOP_WIDTHS.length * 24);
+  assert.equal(months, 15 * BAND_WIDTHS.length * 24);
 });
 
-test('escritorio: cada banda es un rectángulo sin huecos (columnas del mismo alto; llena el ancho salvo la cola de cada año)', () => {
+test('bandas (móvil y escritorio): cada banda es un rectángulo sin huecos (columnas del mismo alto; llena el ancho salvo la cola de cada año)', () => {
   for (let seed = 1; seed <= 15; seed += 1) {
     const ds = dataset(seed, 24);
-    for (const W of DESKTOP_WIDTHS) {
+    for (const W of BAND_WIDTHS) {
       const P = profileFor(W); const blocks = blocksOf(ds, P);
       const { placed } = layoutFlow(blocks, P, { final: true });
       const bands = new Map();
@@ -198,9 +212,9 @@ test('escritorio: cada banda es un rectángulo sin huecos (columnas del mismo al
   }
 });
 
-test('escritorio: determinista y estable al revelar (lo ya colocado no cambia al llegar más meses)', () => {
+test('bandas (móvil y escritorio): determinista y estable al revelar (lo ya colocado no cambia al llegar más meses)', () => {
   const ds = dataset(5, 30);
-  for (const W of [720, 1392, 2500]) {
+  for (const W of [366, 406, 720, 1392, 2500]) {
     const P = profileFor(W); const blocks = blocksOf(ds, P);
     const full = layoutFlow(blocks, P, { final: true });
     assert.deepEqual(layoutFlow(blocks, P, { final: true }), full, 'misma entrada, misma salida');
@@ -268,10 +282,18 @@ test('huecos (escritorio): vacío evitable ≈ 0 y bruto bajo en 6 anchos con co
   }
 });
 
-test('huecos (móvil): porcentaje de área vacía medio con conjuntos realistas (sin cambios respecto a la referencia aprobada)', () => {
-  const mean = (W, seeds = 20) => { let s = 0; for (let k = 1; k <= seeds; k += 1) { const P = profileFor(W); const { placed, height } = packFlow(blocksOf(dataset(k, 24), P), P); s += emptyShare(placed, P, height); } return s / seeds; };
-  assert.ok(mean(366) < 0.2, `móvil 366: ${(mean(366) * 100).toFixed(1)} % vacío`);
-  assert.ok(mean(406) < 0.2);
+test('huecos (móvil): vacío evitable ≈ 0, bruto bajo y ningún hueco bajo un mes en 3 anchos con conjuntos aleatorios', () => {
+  for (const W of MOBILE_WIDTHS) {
+    let g = 0; let a = 0; let worst = 0; let hole = 0; const N = 20;
+    for (let k = 1; k <= N; k += 1) {
+      const P = profileFor(W); const { placed, height } = layoutFlow(blocksOf(dataset(k, 24), P), P, { final: true });
+      const e = emptyStats(placed, P, height); g += e.gross; a += e.avoidableNoTail; worst = Math.max(worst, e.avoidableNoTail);
+      hole = Math.max(hole, worstHoleUnder(placed, P));
+    }
+    assert.ok(g / N < 0.08, `${W}: vacío bruto medio ${(g / N * 100).toFixed(1)} %`);
+    assert.ok(a / N < 0.01 && worst < 0.05, `${W}: vacío evitable medio ${(a / N * 100).toFixed(1)} % (máx ${(worst * 100).toFixed(1)} %)`);
+    assert.ok(hole <= 12, `${W}: mayor hueco bajo un mes ${hole} px`);
+  }
 });
 
 test('emptyStats: distingue el hueco evitable (cabe un mes) del estrecho y de la cola de un año', () => {
@@ -290,7 +312,7 @@ test('emptyStats: distingue el hueco evitable (cabe un mes) del estrecho y de la
 
 test('rendimiento: 100 meses se colocan rápido (escritorio y móvil) y entradas raras no rompen', () => {
   const ds = dataset(9, 100);
-  for (const W of [720, 1392, 2500]) {
+  for (const W of [366, 720, 1392, 2500]) {
     const P = profileFor(W); const blocks = blocksOf(ds, P, 12);
     const t0 = performance.now();
     const { height } = layoutFlow(blocks, P, { final: true });
@@ -303,7 +325,7 @@ test('rendimiento: 100 meses se colocan rápido (escritorio y móvil) y entradas
   assert.deepEqual(packFlow([], P), { height: 0, placed: [] });
   assert.deepEqual(layoutFlow([], P, { final: true }), { height: 0, placed: [], committed: 0 });
   const odd = [{ type: 'year', label: 'x' }, { type: 'month', key: 'k', n: 1, ratios: [0] }, { type: 'month', key: 'j', n: 3, ratios: [NaN, -1, 99] }];
-  for (const W of [240, 1392]) {
+  for (const W of [240, 366, 1392]) {
     const res = layoutFlow(odd, profileFor(W), { final: true });
     assert.equal(res.placed.length, 3);
     assert.ok(res.placed.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && p.w > 0 && p.h > 0));

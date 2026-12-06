@@ -322,8 +322,20 @@ function applySelectionToMap({ focus, animate = true } = {}) {
  *  · En móvil la hoja pasa al estado intermedio (fotografías y acciones) y al compacto si se quita la selección.
  *  · push: la eligió la persona (lista, marcador, buscador) → «Atrás» vuelve al listado. fromHistory: la decidió el propio «Atrás/Adelante».
  */
+let galleryWarmed = false;
+/** Elegir un lugar es el paso previo a abrir una foto: el módulo de Recuerdos (visor incluido) se descarga en un momento libre y no a mitad del toque. */
+function warmGallery() {
+  if (galleryWarmed) return;
+  galleryWarmed = true;
+  const c = navigator.connection;
+  if (c?.saveData || /(^|-)2g$/.test(c?.effectiveType || '')) return;
+  const run = () => { import('../gallery/index.js').catch(() => {}); };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 4000 }); else setTimeout(run, 1500);
+}
+
 function select(sel, { focus = true, animate = true, sheetState, tour: fromTour = false, push = false, fromHistory = false } = {}) {
   if (!fromTour) pauseTour(sel ? 'selection' : 'deselect', { clear: !!sel });          // elegir un lugar es exploración libre: la selección manda y el recorrido espera
+  if (sel && !sel.transient) warmGallery();
   const prevKey = selection?.key || '';
   selection = sel ? { key: sel.key || '', pinId: sel.pinId || null, itemId: sel.itemId || '', transient: sel.transient || null, exact: !!sel.exact } : null;
   if ((selection?.key || '') !== prevKey) { notice = ''; cardAll = false; }   // el aviso es del lugar: sigue mientras sea el mismo (p. ej. «Ubicación guardada» y el enfoque que emite el store)

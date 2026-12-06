@@ -5,8 +5,11 @@
 //
 // OJO: una copia del código NO es una copia de seguridad de los recuerdos (fotos y notas viven en Supabase; la grabación, fuera del proyecto).
 //
+// Sirve para que alguien revise el código SIN recibir nuestros datos personales: nunca lleva fotografías personales (img/*.jpg,
+// img/home/) ni documentos personales (originales/documentos/); la aplicación mostrará huecos donde van las fotos. Solo se conserva la
+// última copia: al crear una nueva se retiran las anteriores de dist/ (únicamente archivos ZAMGE-codigo-*.zip).
+//
 //   node tools/package-source.mjs               → dist/ZAMGE-codigo-<fecha>.zip
-//   node tools/package-source.mjs --sin-fotos   sin nuestras fotografías de img/ (la aplicación mostrará huecos)
 //   node tools/package-source.mjs --dry-run     solo el inventario
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,11 +31,13 @@ const NAME_OUT = [
   /^\.env(?!\.example$)/i, /^voz/i, /\.(mp3|m4a|aac|wav|flac|ogg|opus|mkv|mp4|mov|webm|srt|vtt)$/i, /\.(transcripcion|transcript)\./i,
   /\.(bak|old|orig|log|tmp|zip|rar|7z|bundle)$/i, /607_mensajes/i, /^zamge_2\.0_mision_final/i, /\.local\.(md|json)$/i, /^push-subscriptions/i, /^(thumbs\.db|\.ds_store)$/i,
 ];
-const PHOTOS = [/^img\/[^/]+\.jpe?g$/i, /^img\/home\//i];
+// Fotografías y documentos personales: fuera de la copia (solo una prueba puede pedir lo contrario con photos: true).
+const PHOTOS = [/^img\/[^/]+\.(jpe?g|heic|webp)$/i, /^img\/home\//i, /^originales\/documentos\//i];
+const OLD_COPY = /^ZAMGE-codigo-\d{8}-\d{4}(-sin-fotos)?\.zip$/;
 // Rutas exactas que la regla «voz*» no debe llevarse: son guiones SQL, sin audio ni textos (misma excepción en .gitignore).
 const SAFE_PATHS = new Set(['sql/voz-privada.sql', 'sql/voz-privada-rollback.sql']);
 
-export function isPackaged(rel, { photos = true } = {}) {
+export function isPackaged(rel, { photos = false } = {}) {
   if (SAFE_PATHS.has(rel)) return true;
   const segments = rel.split('/');
   if (segments.length === 1 ? !ROOT_FILES.includes(rel) : !ROOT_DIRS.includes(segments[0])) return false;
@@ -67,7 +72,7 @@ export function inventory(root, files) {
   return [...groups].sort((a, b) => b[1].bytes - a[1].bytes);
 }
 
-const NOTE = (photos) => `Copia del CÓDIGO de ZAMGE. Contiene nuestros textos históricos${photos ? ' y las fotografías de img/' : ''}: trátala como privada.
+const NOTE = (photos) => `Copia del CÓDIGO de ZAMGE para revisarlo. Contiene nuestros textos históricos${photos ? ' y las fotografías de img/' : ' (sin fotografías ni documentos personales: la aplicación mostrará huecos)'}: trátala como privada.
 
 No incluye (a propósito): historial de git, node_modules, .env y claves, suscripciones push, borradores, la grabación de voz ni sus derivados,
 documentos privados, respaldos ni salidas de pruebas. No es una copia de seguridad de los recuerdos: fotos y notas viven en Supabase.
@@ -76,7 +81,7 @@ Puesta en marcha: npm ci · npm run check · npm run test:unit · npm run dev  (
 INVENTARIO.sha256 lista cada archivo con su huella.
 `;
 
-export function packageSource({ root = REPO, photos = true, now = new Date(), outFile } = {}) {
+export function packageSource({ root = REPO, photos = false, now = new Date(), outFile } = {}) {
   const files = listSource(root, { photos });
   const findings = [];
   const entries = [];
@@ -94,21 +99,28 @@ export function packageSource({ root = REPO, photos = true, now = new Date(), ou
   const zip = createZip(entries);
   if (readZip(zip).length !== entries.length) throw new Error('El ZIP no se pudo releer');
   const stamp = now.toISOString().replace(/[-:]/g, '').slice(0, 13).replace('T', '-');
-  const target = outFile || path.join(root, 'dist', `ZAMGE-codigo-${stamp}${photos ? '' : '-sin-fotos'}.zip`);
+  const target = outFile || path.join(root, 'dist', `ZAMGE-codigo-${stamp}.zip`);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, zip, { flag: 'wx' });
-  return { target, files, bytes: zip.length, sha256: crypto.createHash('sha256').update(zip).digest('hex') };
+  // Solo la última: ya escrita y releída la nueva, se retiran las copias anteriores de dist/ (solo el nombre exacto de este comando).
+  const removed = [];
+  if (!outFile) {
+    for (const name of fs.readdirSync(path.dirname(target))) {
+      if (OLD_COPY.test(name) && name !== path.basename(target)) { fs.rmSync(path.join(path.dirname(target), name)); removed.push(name); }
+    }
+  }
+  return { target, files, bytes: zip.length, sha256: crypto.createHash('sha256').update(zip).digest('hex'), removed };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const photos = !process.argv.includes('--sin-fotos');
   try {
-    const files = listSource(REPO, { photos });
+    const files = listSource(REPO);
     console.log('Inventario de lo que entra en la copia:');
     for (const [dir, g] of inventory(REPO, files)) console.log(`  ${dir.padEnd(12)} ${String(g.files).padStart(4)} archivos  ${(g.bytes / 1048576).toFixed(2).padStart(7)} MB`);
     if (!process.argv.includes('--dry-run')) {
-      const result = packageSource({ photos });
+      const result = packageSource();
       console.log(`\n${path.relative(REPO, result.target)}  (${result.files.length} archivos, ${(result.bytes / 1048576).toFixed(2)} MB)\nsha256 ${result.sha256}`);
+      if (result.removed.length) console.log(`Copias anteriores retiradas de dist/: ${result.removed.join(', ')}`);
     }
   } catch (error) {
     console.error(error.message);

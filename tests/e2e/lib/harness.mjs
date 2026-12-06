@@ -276,6 +276,15 @@ export async function launch(opts = {}) {
       // (clave pública ficticia y ajustes vacíos) sin guardar ni enviar nada. Los cuerpos quedan en page.pushCalls.
       if (u.hostname.endsWith('vercel.app')) {
         note('mock-vercel');
+        // Rutas del servidor que una prueba simula por su cuenta (p. ej. /api/detalles del rincón): opts.api({ method, path, search, authorization, body }).
+        if (typeof opts.api === 'function') {
+          const raw = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) ? await postBytes(p.request, p.networkId) : null;
+          let body = null;
+          try { body = raw && raw.length ? JSON.parse(raw.toString('utf8')) : null; } catch { body = null; }
+          const authorization = String(p.request.headers.Authorization || p.request.headers.authorization || '');
+          const r = await opts.api({ method, path: u.pathname, search: u.search, authorization, body });
+          if (r) { pushCalls.push({ method, path: u.pathname, authorization, body }); return await fulfill(id, JSON.stringify(r.body ?? {}), 'application/json', r.status ?? 200); }
+        }
         if (opts.push !== 'ok') return await fulfill(id, '{}', 'application/json', 503);
         const bearer = String(p.request.headers.Authorization || p.request.headers.authorization || '');
         pushCalls.push({ method, path: u.pathname, authorization: bearer });
@@ -324,7 +333,15 @@ export async function launch(opts = {}) {
     }
   });
   cdp.on('Runtime.exceptionThrown', (p) => consoleLog.push({ kind: 'exception', text: (p.exceptionDetails.exception?.description || p.exceptionDetails.text || '').slice(0, 400) }));
-  cdp.on('Log.entryAdded', (p) => { if (p.entry.level === 'error') consoleLog.push({ kind: 'log-error', text: `${p.entry.text} ${p.entry.url || ''}`.slice(0, 300) }); });
+  // La carta con voz está activa: con sesión, Inicio pide su guion privado, que este entorno simulado no tiene (nunca va al repositorio).
+  // Ese 404 concreto es esperado: se anota aparte (`expectedErrors`) y no cuenta como error de la página. Cualquier otro sí.
+  const PRIVATE_GUION = /\/storage\/v1\/object\/voz\/bienvenida\/guion\.json$/;
+  const expectedErrors = [];
+  cdp.on('Log.entryAdded', (p) => {
+    if (p.entry.level !== 'error') return;
+    const entry = { kind: 'log-error', text: `${p.entry.text} ${p.entry.url || ''}`.slice(0, 300) };
+    (PRIVATE_GUION.test(p.entry.url || '') ? expectedErrors : consoleLog).push(entry);
+  });
 
   let scriptId = null;
   let prepareCount = 0;
@@ -339,7 +356,7 @@ export async function launch(opts = {}) {
             }
           } catch (e) {}`;
   const page = {
-    cdp, cdpPort, origin, external, consoleLog, finished, pushCalls,
+    cdp, cdpPort, origin, external, consoleLog, expectedErrors, finished, pushCalls,
     /** Supabase simulado: BD en memoria (db.photos, db.profiles, db.storage), registro de peticiones, fallos, políticas. */
     mock,
     db: mock.db,
@@ -426,7 +443,7 @@ export async function launch(opts = {}) {
     async goto(urlPath = '/') {
       await cdp.send('Page.navigate', { url: 'about:blank' });
       await sleep(150);
-      reqs.clear(); finished.length = 0; consoleLog.length = 0; external.length = 0;
+      reqs.clear(); finished.length = 0; consoleLog.length = 0; expectedErrors.length = 0; external.length = 0;
       const loaded = new Promise((r) => { const f = () => r(); cdp.on('Page.loadEventFired', f); setTimeout(r, 15000); });
       await cdp.send('Page.navigate', { url: origin + urlPath });
       await loaded;

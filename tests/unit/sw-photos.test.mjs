@@ -84,6 +84,30 @@ test('sin sesión no se firma nada (responde Supabase: con el cajón cerrado, si
   assert.equal(dev.request(`${ORIGIN}/storage/v1/object/public/recuerdos/recuerdos/a.jpg`).responded, null);
 });
 
+test('la misma foto pedida a la vez (rejilla, visor, Lugares): una sola firma y una sola descarga, y cada quien recibe su respuesta', async () => {
+  const sw = load();
+  const url = `${ORIGIN}/storage/v1/render/image/public/recuerdos/recuerdos/a.jpg?width=640&quality=70`;
+  const reqs = [sw.request(url), sw.request(url), sw.request(url)];
+  const responses = await Promise.all(reqs.map((r) => r.settle()));
+  assert.ok(responses.every((r) => r && r.ok), 'las tres reciben la foto');
+  assert.deepEqual(sw.calls.map((c) => c[0]), ['POST', 'GET'], 'una firma y una descarga');
+  await sw.request(`${ORIGIN}/storage/v1/render/image/public/recuerdos/recuerdos/b.jpg?width=640&quality=70`).settle();
+  assert.equal(sw.calls.length, 4, 'otra foto sí se pide aparte');
+});
+
+test('el cajón de fotos se recorta en la primera foto de cada arranque y después cada 25 (no en cada una)', async () => {
+  const sw = load();
+  for (let i = 0; i < 510; i++) sw.store.set(`vieja-${i}`, {});
+  const photo = (n) => `${ORIGIN}/storage/v1/object/public/recuerdos/recuerdos/f${n}.jpg`;
+  await sw.request(photo(0)).settle();
+  assert.equal(sw.store.size, 500, 'primer guardado de este arranque: recorta a 500');
+  assert.ok(sw.store.has(photo(0)) && !sw.store.has('vieja-0'), 'se van las más antiguas');
+  for (let n = 1; n <= 24; n++) await sw.request(photo(n)).settle();
+  assert.equal(sw.store.size, 524, 'entre recortes no se recorre el cajón');
+  await sw.request(photo(25)).settle();
+  assert.equal(sw.store.size, 500, 'a las 25 nuevas vuelve a recortar');
+});
+
 test('al cerrar sesión se borran las fotos guardadas en el dispositivo', async () => {
   const sw = load();
   await sw.request(`${ORIGIN}/storage/v1/object/public/recuerdos/recuerdos/a.jpg`).settle();

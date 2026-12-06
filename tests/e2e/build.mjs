@@ -44,9 +44,9 @@ try {
   t(`Inicio: menos de 35 peticiones al abrir, con sesión (${asked.length})`, asked.length < 35, asked.map((r) => r.url.replace(pg.origin, '').slice(0, 60)).join(' '));
   t('Inicio: sin módulos sueltos ni errores', !loose().length && !errors().length, JSON.stringify({ sueltos: loose(), errores: errors().slice(0, 3) }));
   await pg.shot(`${OUT}/inicio.png`);
-  await pg.click('.home-surprise');
-  await pg.waitFor("!!document.querySelector('dialog[open] .zg-msg__text')", 10000).catch(() => {});
-  t('«Sorpréndeme» abre su hoja', await ev("!!document.querySelector('dialog[open] .zg-msg__text')"));
+  await pg.click('.home-recuerdo');
+  await pg.waitFor("!!document.querySelector('dialog[open] .zg-memory__card')", 10000).catch(() => {});
+  t('«Un recuerdo contigo» abre su hoja', await ev("!!document.querySelector('dialog[open] .zg-memory__card')"));
 
   await page('Recuerdos', '/#/recuerdos', "document.querySelectorAll('.gg-grid .gg-card:not(.is-pending)').length >= 6");
   await pg.click('.gg-grid .gg-card:not(.is-pending)');

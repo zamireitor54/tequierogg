@@ -150,7 +150,7 @@ test('registro de avance: por usuario y experiencia, compatible con el formato a
   const storage = memStorage();
   let t = 1000;
   const rec = createViewRecord({ storage, now: () => t });
-  assert.deepEqual(rec.progress('u1', 'bienvenida-2027'), { positionMs: 0, durationMs: 0, done: false, doneAt: null });
+  assert.deepEqual(rec.progress('u1', 'bienvenida-2027'), { positionMs: 0, durationMs: 0, done: false, doneAt: null, heardMs: 0, coverage: '' });
   assert.equal(rec.saveProgress('u1', 'bienvenida-2027', { positionMs: 7000, durationMs: 20000 }), true);
   assert.equal(rec.progress('u1', 'bienvenida-2027').positionMs, 7000);
   assert.equal(rec.progress('u2', 'bienvenida-2027').positionMs, 0, 'otra persona no hereda el avance');
@@ -176,7 +176,7 @@ test('registro de avance: por usuario y experiencia, compatible con el formato a
   assert.equal([...storage._m.keys()].some((k) => k.includes('prueba-bienvenida')), false);
   // forget borra avance y vista
   rec.forget('u1', 'bienvenida-2027');
-  assert.deepEqual(rec.progress('u1', 'bienvenida-2027'), { positionMs: 0, durationMs: 0, done: false, doneAt: null });
+  assert.deepEqual(rec.progress('u1', 'bienvenida-2027'), { positionMs: 0, durationMs: 0, done: false, doneAt: null, heardMs: 0, coverage: '' });
 });
 
 test('registro: un registro anterior (v1) se sigue leyendo y se promociona a v2 sin perder su fecha', () => {
@@ -184,8 +184,30 @@ test('registro: un registro anterior (v1) se sigue leyendo y se promociona a v2 
   storage.setItem('zamge.experiences.seen.v1:u1:vieja-sorpresa', JSON.stringify({ v: 1, at: 1234 }));
   const rec = createViewRecord({ storage, now: () => 9999 });
   assert.equal(rec.status('u1', 'vieja-sorpresa').at, 1234);
-  assert.deepEqual(rec.progress('u1', 'vieja-sorpresa'), { positionMs: 0, durationMs: 0, done: false, doneAt: null });
+  assert.deepEqual(rec.progress('u1', 'vieja-sorpresa'), { positionMs: 0, durationMs: 0, done: false, doneAt: null, heardMs: 0, coverage: '' });
   rec.saveProgress('u1', 'vieja-sorpresa', { positionMs: 4000, durationMs: 9000 });
   assert.equal(rec.status('u1', 'vieja-sorpresa').at, 1234);
   assert.equal(JSON.parse(storage.getItem('zamge.experiences.seen.v1:u1:vieja-sorpresa')).v, 2);
+});
+
+test('lo escuchado de verdad: tramos reales, sin contar dos veces lo repetido ni lo saltado; el avance compartido solo dice «completa» con el 85 %', async () => {
+  const { createCoverage } = await import('../../app/experiences/coverage.js');
+  const { createSharedProgress, HEARD_TO_COMPLETE } = await import('../../app/experiences/play.js');
+  const c = createCoverage();
+  for (let t = 0; t < 60000; t += 250) c.add(t, t + 250);          // un minuto escuchado
+  for (let t = 0; t < 60000; t += 250) c.add(t, t + 250);          // el mismo minuto otra vez
+  assert.equal(c.heardMs(), 60000, 'repetir no suma');
+  const again = createCoverage(c.encode());
+  assert.equal(again.heardMs(), 60000, 'se conserva entre visitas');
+  const sent = [];
+  const sp = createSharedProgress('carta-bienvenida', (kind, ref, detail) => { sent.push(detail.state); });
+  sp.opened(); sp.opened();
+  sp.progress({ positionMs: 1000, durationMs: 100000, heardMs: 1000 });
+  sp.complete({ durationMs: 100000, heardMs: 20000 });                // llegó al final saltando
+  assert.deepEqual(sent, ['open', 'start', 'progress'], 'abrir una vez; llegar al final con 20 % escuchado no es «completa»');
+  const sent2 = [];
+  const sp2 = createSharedProgress('carta-bienvenida', (k, r, d) => { sent2.push(d.state); });
+  sp2.progress({ positionMs: 1000, durationMs: 100000, heardMs: 1000 });
+  sp2.complete({ durationMs: 100000, heardMs: HEARD_TO_COMPLETE * 100000 });
+  assert.deepEqual(sent2, ['start', 'complete']);
 });

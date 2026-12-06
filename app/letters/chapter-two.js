@@ -57,7 +57,13 @@ async function loadFromTable(service) {
     const { data, error } = await client.from('chapter_two_texts').select(TABLE_FIELDS).order('number').limit(1000);
     if (error) return nothing({ table: String(error.message || error) });
     const files = filesFromRows(data);
-    return Object.keys(files).length ? { source: 'released', data: files, errors: {} } : { source: 'none', data: null, errors: {} };
+    // Lo editado o añadido desde «Mi pequeño rincón» (solo lo vigente). Si falla, se leen los originales: nunca se bloquea la lectura.
+    let revisions = [];
+    try {
+      const rev = typeof client.rpc === 'function' ? await client.rpc('content_effective') : null;
+      if (rev && !rev.error && Array.isArray(rev.data)) revisions = rev.data;
+    } catch { /* sin versiones */ }
+    return Object.keys(files).length ? { source: 'released', data: files, errors: {}, revisions } : { source: 'none', data: null, errors: {}, revisions };
   } catch (e) { return nothing({ table: String(e?.message || e) }); }
 }
 

@@ -36,6 +36,10 @@ mientras `WELCOME_ID` (`app/config.js`) sea `null`.
 - El registro distingue usuario y experiencia (`zamge.experiences.seen.v1:<usuario>:<experiencia>`). Sin sesión no se persiste. **Nunca**
   se afirma «ya se mostró en todos tus dispositivos».
 - La vista de prueba (`status: 'test'`, ficticia) solo existe con `#/experiencias?prueba=1` y no escribe nada.
+- Lo escuchado de verdad se guarda por tramos de 5 s (`coverage.js`, campo `cov` del registro local). Solo sirve para el avance que la
+  persona decida compartir en su rincón (`docs/rincon.md`); el avance propio («Continuar escuchando», «Volver a escuchar») no cambia.
+- **Excepción documentada (detalles del rincón, `#/detalle`)**: al abrir un detalle sale UNA ráfaga de nueve corazones (≈ 1 s, solo
+  `transform`/`opacity`, una vez, sin bucles). No se dibuja con movimiento reducido. No hay ningún otro efecto permanente.
 
 ## La carta con voz
 

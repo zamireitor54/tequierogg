@@ -56,10 +56,18 @@
   .wd-row__chev { flex: none; width: 16px; height: 16px; color: var(--zg-muted); }
   .wd .wd-row__chev { width: 16px; height: 16px; }
 
+  /* Cuatro filas (rincón, notificaciones, cuenta, configuración): 2 × 2 en tableta y una sola fila desde 1200 px. */
   @media (min-width: 768px) {
     .wd-space { margin-top: var(--zg-sp-8); }
-    .wd-space__list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .wd-row + .wd-row { border-top: 0; border-left: var(--zg-line); }
+    .wd-space__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wd-row + .wd-row { border-top: 0; }
+    .wd-row:nth-child(2n) { border-left: var(--zg-line); }
+    .wd-row:nth-child(n + 3) { border-top: var(--zg-line); }
     .wd-row { padding-inline: var(--zg-sp-5); }
+  }
+  @media (min-width: 1200px) {
+    .wd-space__list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .wd-row:nth-child(n + 3) { border-top: 0; }
+    .wd-row + .wd-row { border-left: var(--zg-line); }
   }
 }

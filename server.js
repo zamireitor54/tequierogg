@@ -14,6 +14,7 @@ const { createSubscriptionStore } = require('./server/repositories/subscriptions
 const { loadDailyMessages, createChapterTwoMessages } = require('./server/repositories/messages');
 const { createNotifier } = require('./server/services/notifications');
 const { createAuthenticator } = require('./server/services/session');
+const { createRincon } = require('./server/services/rincon');
 const { scheduleDailyPush } = require('./server/jobs/daily-push');
 
 const config = loadConfig(process.env, __dirname);
@@ -32,7 +33,8 @@ const authenticator = createAuthenticator({ auth: verifier?.auth || null, allowe
 if (!authenticator.ready) console.warn('Avisos protegidos sin configurar: faltan SUPABASE_URL con su clave y ZAMGE_ALLOWED_USER_IDS (las dos cuentas). No se aceptan suscripciones ni se envía nada.');
 const subscriptions = createSubscriptionStore({ supabase, dataDir: config.dataDir });
 const notifier = createNotifier({ config, subscriptions, loadDailyMessages, loadChapterTwoMessage: createChapterTwoMessages({ supabase }), webPush, supabase });
-const app = createApp({ config, subscriptions, notifier, authenticator, root: __dirname });
+const rincon = createRincon({ supabase, config, notifier });
+const app = createApp({ config, subscriptions, notifier, authenticator, rincon, root: __dirname });
 
 if (config.localCron) scheduleDailyPush({ cron, notifier, timezone: config.timezone });
 app.listen(config.port, () => {

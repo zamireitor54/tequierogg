@@ -26,3 +26,9 @@ export async function openAccount(ctx) {
   dialog.closed.then(() => { if (!routerClosing) ctx.requestClose(); });
   return { close() { routerClosing = true; dialog.close(); } };
 }
+
+/** Un detalle entre los dos (#/detalle?id=…): app/rincon/detail-overlay.js. */
+export async function openDetail(ctx) {
+  const { openDetail: open } = await import('../rincon/detail-overlay.js');
+  return open({ params: ctx.params, requestClose: ctx.requestClose });
+}

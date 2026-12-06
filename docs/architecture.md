@@ -38,6 +38,7 @@ private/                                      Todo lo privado: voz, carta, fotos
 | `notebooks/` | Cuadernos (General · Geral · Zamir) |
 | `world/` | Más «Nuestro pequeño mundo» y Nuestro tiempo juntos |
 | `experiences/` | Experiencias especiales y sorpresa narrada (`docs/experiencias-especiales.md`, `docs/audio-privado.md`) |
+| `rincon/` | «Mi pequeño rincón» (`#/rincon`, `#/detalle`): actividad compartida con consentimiento, «Mis palabras para ella», detalles y espacio digital (`docs/rincon.md`) |
 | `notifications/` | Diálogo «Mensajitos diarios» y cliente push (`push-client.js`, sin DOM) |
 | `features/` | Piezas pequeñas: configuración (`native-views.js`), rutas superpuestas (`overlays.js`), pequeños detalles, huevos de pascua, preferencias |
 | `components/` | `icons.js` (única fuente de iconos) y `sheet.js` (hoja/diálogo `<dialog>`) |
@@ -108,6 +109,10 @@ HTML estático hidratado; reutiliza el motor de Cartas (`daily-letter.js` puro: 
 elegida). El lector y sus estilos se importan al tocar. Portada y Polaroid comparten un coordinador (`utils/rotation.js`): una sola
 transición a la vez, un temporizador por rotación, detenidas al salir, con la pestaña oculta, en pausa o con movimiento reducido. La única
 consulta de la Polaroid: fotos del día elegido (solo lectura, con sesión guardada).
+«Un recuerdo contigo ♡» (`memory.js` + `memory-model.js`, antes «Sorpréndeme»): hoja con un recuerdo REAL de la galería en forma de Polaroid (foto, fecha del
+recuerdo, lugar y mensaje asociado solo si existen; sin dato no hay línea) y «Ver recuerdo completo» (abre `#/recuerdos?photo=ID`; al cerrar el visor se vuelve a
+Inicio) / «Mostrar otro recuerdo» (baraja sin repetir). Su código y su consulta (una sola, 10 min en memoria) se descargan al tocar, no al abrir Inicio. Sin sesión
+usa los recuerdos curados de la Polaroid, sin fecha ni lugar y sin enlace al visor.
 
 ### Lugares (`app/places/`)
 Vista derivada del almacén de Recuerdos (`model.js`: nunca inventa coordenadas). Un mapa Leaflet creado en `show()` y destruido en

@@ -39,8 +39,8 @@ export function createViewRecord({ storage = defaultStorage(), now = Date.now, p
   const keyFor = (userId, expId) => (USER_RE.test(String(userId ?? '')) && ID_RE.test(String(expId ?? '')) ? `${userId}:${expId}` : null);
   const storageKey = (key) => `${prefix}:${key}`;
 
-  // Formato local: v1 { v, at } (primera visualización) · v2 { v, at, pos?, dur?, done?, doneAt?, seed? } (además el avance de la lectura narrada,
-  // su cierre y la semilla del montaje de fotos, para que al continuar se vea igual).
+  // Formato local: v1 { v, at } (primera visualización) · v2 { v, at, pos?, dur?, done?, doneAt?, seed?, heard?, cov? } (además el avance de la lectura
+  // narrada, su cierre, la semilla del montaje de fotos, para que al continuar se vea igual, y el tiempo escuchado de verdad).
   // Los registros v1 existentes se leen tal cual (sin avance ni «completada»); al guardar progreso se reescriben como v2 conservando `at`.
   function readData(key) {
     try {
@@ -53,7 +53,7 @@ export function createViewRecord({ storage = defaultStorage(), now = Date.now, p
   function writeLocal(key, at, extra = null) {
     try {
       const prev = readData(key) || {};
-      const next = extra || (prev.v === 2 ? { pos: prev.pos, dur: prev.dur, done: prev.done, doneAt: prev.doneAt, seed: prev.seed } : null);
+      const next = extra || (prev.v === 2 ? { pos: prev.pos, dur: prev.dur, done: prev.done, doneAt: prev.doneAt, seed: prev.seed, heard: prev.heard, cov: prev.cov } : null);
       const body = next ? { v: 2, at, ...Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined)) } : { v: 1, at };
       storage?.setItem(storageKey(key), JSON.stringify(body));
       return !!storage;
@@ -93,22 +93,22 @@ export function createViewRecord({ storage = defaultStorage(), now = Date.now, p
     },
     /**
      * Avance de la lectura narrada de ESA experiencia para ESE usuario (solo en este dispositivo; la nube no guarda el avance).
-     * { positionMs, durationMs, done, doneAt, seed? }. Sin usuario válido o sin registro: ceros y done false.
+     * { positionMs, durationMs, done, doneAt, heardMs, coverage, seed? }. Sin usuario válido o sin registro: ceros y done false.
      */
     progress(userId, expId) {
       const key = keyFor(userId, expId);
       const d = key ? readData(key) : null;
-      return { positionMs: d?.v === 2 && Number.isFinite(d.pos) ? d.pos : 0, durationMs: d?.v === 2 && Number.isFinite(d.dur) ? d.dur : 0, done: d?.v === 2 && d.done === true, doneAt: d?.v === 2 && Number.isFinite(d.doneAt) ? d.doneAt : null, ...(d?.v === 2 && Number.isInteger(d.seed) && d.seed > 0 ? { seed: d.seed } : {}) };
+      return { positionMs: d?.v === 2 && Number.isFinite(d.pos) ? d.pos : 0, durationMs: d?.v === 2 && Number.isFinite(d.dur) ? d.dur : 0, done: d?.v === 2 && d.done === true, doneAt: d?.v === 2 && Number.isFinite(d.doneAt) ? d.doneAt : null, heardMs: d?.v === 2 && Number.isFinite(d.heard) ? d.heard : 0, coverage: d?.v === 2 && typeof d.cov === 'string' ? d.cov : '', ...(d?.v === 2 && Number.isInteger(d.seed) && d.seed > 0 ? { seed: d.seed } : {}) };
     },
     /** Guarda dónde va la lectura. No crea un registro de «vista» por sí mismo (eso lo hace mark) ni escribe para experiencias de prueba. */
-    saveProgress(userId, expId, { positionMs, durationMs, seed } = {}, def = null) {
+    saveProgress(userId, expId, { positionMs, durationMs, seed, heardMs, coverage } = {}, def = null) {
       if (def && (def.status === 'test' || def.record === false)) return false;
       const key = keyFor(userId, expId);
       if (!key || !Number.isFinite(positionMs) || positionMs < 0) return false;
       const at = memory.get(key) ?? readLocal(key) ?? now();
       memory.set(key, at);
       const prev = api.progress(userId, expId);
-      return writeLocal(key, at, { pos: Math.round(positionMs), dur: Number.isFinite(durationMs) ? Math.round(durationMs) : prev.durationMs || undefined, done: prev.done || undefined, doneAt: prev.doneAt ?? undefined, seed: Number.isInteger(seed) && seed > 0 ? seed : prev.seed ?? undefined });
+      return writeLocal(key, at, { pos: Math.round(positionMs), dur: Number.isFinite(durationMs) ? Math.round(durationMs) : prev.durationMs || undefined, done: prev.done || undefined, doneAt: prev.doneAt ?? undefined, seed: Number.isInteger(seed) && seed > 0 ? seed : prev.seed ?? undefined, heard: Math.round(Math.max(prev.heardMs, Number.isFinite(heardMs) ? heardMs : 0)) || undefined, cov: typeof coverage === 'string' && coverage.length <= 4096 && coverage.length >= prev.coverage.length ? coverage || undefined : prev.coverage || undefined });
     },
     /** Marca la lectura como completada (queda en el archivo y ya no se reanuda). */
     complete(userId, expId, def = null) {
@@ -118,7 +118,7 @@ export function createViewRecord({ storage = defaultStorage(), now = Date.now, p
       const at = memory.get(key) ?? readLocal(key) ?? now();
       memory.set(key, at);
       const prev = api.progress(userId, expId);
-      return writeLocal(key, at, { pos: 0, dur: prev.durationMs || undefined, done: true, doneAt: prev.doneAt ?? now(), seed: prev.seed ?? undefined });
+      return writeLocal(key, at, { pos: 0, dur: prev.durationMs || undefined, done: true, doneAt: prev.doneAt ?? now(), seed: prev.seed ?? undefined, heard: prev.heardMs || undefined, cov: prev.coverage || undefined });
     },
     /** Adaptador { list(userId): Promise<{expId, at}[]>, mark(userId, expId, at): Promise<{ok}> } (experience-service lo cumple). Solo si REMOTE_VIEWS_ENABLED. */
     async attachRemote(adapter, userId) {

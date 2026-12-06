@@ -21,6 +21,7 @@ import { iconSvg } from '../components/icons.js';
 import { store } from './store.js';
 import { memoryDate, uploadedAt, authorOf, authorLine, NO_UPLOAD_DATE_TEXT } from './authorship.js';
 import { viewSources, thumbSource, applySources, bindImage, measure, ratioFor, markImageFailed, clearImageFailures, derivativeUrl } from './image-service.js';
+import { createSheetDrag } from './viewer-sheet-drag.js';
 
 /* ── Constantes ───────────────────────────────────────────────────────────────────────────── */
 const REVIVE_MS = 7000;        // 6–8 s por foto
@@ -108,6 +109,7 @@ export function sheetDragAction(dy, from = 'compact', hasDetails = true) {
 export const textHelpers = Object.freeze({ memoryDateText, uploadDateText, authorLine, authorOf, titleOf, placeOf, altOf, okUrl, NO_MEMORY_DATE_TEXT });
 
 /* ── Módulo del mapa (agente M): carga perezosa; las pruebas pueden sustituir el cargador ──── */
+const MAP_SETTLE_MS = 160;                 // espera tras subir la hoja antes de crear el mapa
 const defaultMapLoader = () => import('./viewer-map.js');
 let mapLoader = defaultMapLoader;
 /** Solo para pruebas: reemplaza el import() del módulo de mapa (sin argumentos, restaura el real). */
@@ -289,7 +291,7 @@ export function openViewer({ items, index = 0, label = '', actions = {}, onChang
     actions: actions || {}, onChange, onClose, opener,
     titleFn: typeof titleFn === 'function' ? titleFn : null, albumFn: typeof albumFn === 'function' ? albumFn : null,
     mode: 'view', layout: 'wide', sheet: 'compact', hasDetails: false, menuOpen: false, rv: null,
-    map: null, mapLoading: false, mapFailed: false, mapSusp: null, mapOk: false,
+    map: null, mapLoading: false, mapFailed: false, mapSusp: null, mapOk: false, mapTimer: 0, warmed: false,
     edit: null, editLoad: null, noteTimer: 0,
     el: null, dialog: null, cache: new Map(), thumbs: new Map(), slide: null,
     cleanups: [], timers: new Set(), frames: new Set(), unlock: null,
@@ -570,6 +572,7 @@ function bindGlobal() {
 
 function applyLayout() {
   const wide = window.matchMedia(WIDE_MQ).matches;
+  s.sheetDrag?.cancel();                                       // un arrastre a medias no sobrevive a un cambio de maquetación (giro de pantalla)
   s.layout = wide ? 'wide' : 'sheet';
   s.dialog.dataset.layout = s.layout;
   if (wide) setSheet('compact');
@@ -978,7 +981,7 @@ function loadMap() {
   if (!sess || sess.map || sess.mapLoading || sess.mapFailed) return;
   sess.mapLoading = true;
   let loading;
-  try { loading = Promise.resolve(mapLoader()); } catch (e) { loading = Promise.reject(e); }
+  loading = mapModule(sess);
   loading.then((mod) => {
     if (s !== sess) return; // el visor se cerró (o se reemplazó) mientras cargaba: no se crea nada
     const ctrl = mod?.createViewerMap?.({ canEdit: isAuthed, actions: mapActions(sess) });
@@ -998,6 +1001,40 @@ function loadMap() {
   });
 }
 
+/** Un recuerdo con coordenadas o con nombre de lugar: el mapa de la hoja tendrá algo que enseñar. */
+const hasPlaceInfo = (it) => !!it && ((Number.isFinite(Number(it.map_lat)) && Number.isFinite(Number(it.map_lng))) || !!String(it.map_location || it.place || '').trim());
+
+/**
+ * El mapa NO se crea a mitad del gesto: al subir la hoja se espera a que se asiente y el hilo principal quede libre (crear el módulo, Leaflet y
+ * sus ~170 nodos justo mientras el dedo arrastra era el tirón que se notaba al subir la hoja).
+ */
+function scheduleMapLoad() {
+  const sess = s;
+  if (!sess || sess.map || sess.mapLoading || sess.mapFailed || sess.mapTimer) return;
+  sess.mapTimer = setTimeout(() => { sess.mapTimer = 0; if (s === sess && mapWanted()) loadMap(); }, sess.layout === 'wide' ? 0 : MAP_SETTLE_MS);
+}
+
+/** El módulo del mapa de la sesión: una sola llamada al cargador aunque lo pidan la precarga y la creación. */
+function mapModule(sess) {
+  if (!sess.mapMod) { try { sess.mapMod = Promise.resolve(mapLoader()); } catch (e) { sess.mapMod = Promise.reject(e); } }
+  return sess.mapMod;
+}
+
+/**
+ * En cuanto el dedo empieza a subir la hoja (señal clara de que puede llegar a «expandido») se descarga, sin crear nada, el módulo del mapa y Leaflet:
+ * la hoja sube mientras tanto y el mapa no espera a la red al asentarse. Abrir la foto o quedarse en compacto/intermedio no descarga nada.
+ */
+function warmMap() {
+  const sess = s;
+  if (!sess || sess.warmed || sess.layout !== 'sheet' || sess.map || !hasPlaceInfo(itemNow())) return;
+  sess.warmed = true;
+  const run = () => {
+    if (s !== sess) return;
+    mapModule(sess).then((mod) => mod?.preloadLeaflet?.()).catch(() => {});
+  };
+  (window.requestIdleCallback ? (f) => window.requestIdleCallback(f, { timeout: 1200 }) : (f) => setTimeout(f, 300))(run);
+}
+
 /** ¿Está activa la exploración táctil del mapa (arrastre/zoom habilitados)? Solo lectura del diagnóstico del componente. */
 function mapExploring() {
   try { return !!s?.map?.debug?.()?.interaction?.exploring; } catch { return false; }
@@ -1012,7 +1049,7 @@ function mapShow(item) {
 function syncMap() {
   if (!s) return;
   const want = mapWanted();
-  if (want && s.mapOk && !s.map) loadMap();
+  if (want && s.mapOk && !s.map) scheduleMapLoad();
   if (!s.map) return;
   const suspended = !want;
   if (s.mapSusp === suspended) return;
@@ -1726,35 +1763,23 @@ function bindSwipe(target) {
   target.addEventListener('pointercancel', finish);
 }
 
-// Hoja inferior: arrastrar hacia arriba sube un escalón (compacto → intermedio → expandido) y hacia abajo lo baja; un arrastre largo
-// salta al extremo. El botón explícito («Ver historia y ubicación» / «Ver menos») sigue siendo el control principal y un toque en el
-// indicador de arrastre también cambia de estado.
+// Hoja inferior: arrastrar la sube o la baja SIGUIENDO AL DEDO (viewer-sheet-drag.js: solo `transform`) y al soltar se asienta en el estado más
+// cercano según posición y velocidad. El botón explícito («Ver historia y ubicación» / «Ver menos») sigue siendo el control principal y un toque
+// en el indicador de arrastre también cambia de estado.
 function bindSheetDrag(target) {
-  let st = null;
   let dragged = false;
   const grab = (e) => !(e.target instanceof Element && e.target.closest('.gw__details, .gw__loc-slot, button')) && !ownGesture(e.target);
-  target.addEventListener('pointerdown', (e) => {
-    if (s.edit || s.layout !== 'sheet' || e.pointerType === 'mouse' || !grab(e)) return;
-    st = { id: e.pointerId, y: e.clientY, from: s.sheet };
+  s.sheetDrag = createSheetDrag({
+    dialog: s.dialog, body: target.parentElement, story: target,
+    canDrag: () => !!s && !s.edit && s.layout === 'sheet' && s.mode === 'view',
+    grabOk: grab,
+    getSheet: () => s.sheet,
+    hasDetails: () => s.hasDetails,
+    commit: (to) => setSheet(to),
+    frames: () => [...s.el.view.querySelectorAll('.gw__pic')],
+    onStart: warmMap,
+    reduced,
+    onDragged: () => { dragged = true; setTimeout(() => { dragged = false; }, 0); },
   });
-  // Responde mientras el dedo se mueve (no solo al soltar): el destino se calcula siempre desde el estado de partida, así que el resultado
-  // final es el mismo que al soltar; volver hacia el punto de partida antes de soltar devuelve la hoja a su estado.
-  target.addEventListener('pointermove', (e) => {
-    if (!st || e.pointerId !== st.id || s.edit || s.layout !== 'sheet') return;
-    const to = sheetDragAction(e.clientY - st.y, st.from, s.hasDetails) || st.from;
-    if (to !== s.sheet) { setSheet(to); dragged = true; }
-  });
-  const end = (e) => {
-    if (!st || e.pointerId !== st.id) return;
-    const dy = e.clientY - st.y;
-    const from = st.from;
-    st = null;
-    if (e.type === 'pointercancel') return;
-    const to = sheetDragAction(dy, from, s.hasDetails);
-    if (dragged || Math.abs(dy) >= 6) { dragged = true; setTimeout(() => { dragged = false; }, 0); }
-    setSheet(to || from);
-  };
-  target.addEventListener('pointerup', end);
-  target.addEventListener('pointercancel', end);
   s.el.grab.addEventListener('click', () => { if (!dragged && !s.edit && s.layout === 'sheet') setSheet(sheetStep(s.sheet, s.hasDetails)); });
 }

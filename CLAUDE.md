@@ -68,7 +68,10 @@ Cada decisión debe proteger **los recuerdos, la intimidad y la emoción**, en e
 - Cada vista con ciclo de vida claro (`mount` / `show` / `hide`, y `destroy` cuando haga falta).
 - Escrituras en Supabase solo desde: `gallery/photo-service.js`, `gallery/album-service.js`, `gallery/upload-service.js` (ruta
   determinista, sin `upsert`, sin borrar archivos preexistentes; borrar un recuerdo es siempre una acción explícita confirmada),
-  `notebooks/notes-service.js`, `letters/letter-service.js`. Autor, fecha de subida, id y archivo no se editan (`authorship.js`).
+  `notebooks/notes-service.js`, `letters/letter-service.js` (también vía `letters/letter-actions.js`), `rincon/service.js` (opciones de lo
+  compartido, revisiones de textos, detalles vistos) y `services/shared-activity.js` (solo lo que cada cuenta decide compartir). Autor, fecha de
+  subida, id y archivo no se editan (`authorship.js`). Los textos editados desde «Mi pequeño rincón» son revisiones (`content_revisions`):
+  los originales de `content/historico/` y de `chapter_two_texts` no se tocan (`docs/rincon.md`).
 - Nombre y álbum son distintos: `photos.title` frente a `albums` + `photos.album_id`; la columna histórica `album` no se sobrescribe jamás.
   Migración sin ejecutar: el almacén trabaja en modo *legacy*. Un lugar es solo el texto `place` del recuerdo (sin tabla).
 - Cambios de esquema/RLS/Storage requieren autorización explícita y nunca se ejecutan desde las pruebas (`sql/README.md`).

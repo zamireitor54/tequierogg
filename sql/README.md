@@ -30,8 +30,9 @@ SQL de Supabase, de una en una. Cada archivo trae su **vista previa** al princip
 | 6 | `avisos-propietario.sql` | Cada suscripción de avisos con su dueño; la tabla solo la usa el servidor | tabla de suscripciones | el servidor nuevo no envía a nadie | `…-rollback.sql` | cabecera del archivo |
 | 7 | `privacidad-par.sql` | Recuerdos, notas, perfiles, álbumes y vistas: solo el par; sin sesión, nada | **2**; mejor después de 1 y 3 | rige lo que haya hoy en el proyecto | `…-rollback.sql` (restaura lo anotado) | `docs/privacidad.md` |
 | 8 | `privacidad-archivos.sql` | Cajón privado `contenido` (textos) y cajón `recuerdos` cerrado a desconocidos | **2** | los textos privados no se pueden activar | `…-rollback.sql` | `docs/privacidad.md` |
+| 9 | `rincon.sql` | «Mi pequeño rincón»: papel de autor, lo que cada uno comparte, actividad compartida, revisiones de textos, detalles y medición del espacio (solo el servidor) | **2**, **4**; después de 7 | el rincón no abre | `rincon-rollback.sql` (borra solo lo del rincón) | `docs/rincon.md` |
 
-1, 2, 3 y 6 son independientes entre sí; 4, 5, 7 y 8 van después de 2. Si se crea una tabla después de 7, repetir 7.
+1, 2, 3 y 6 son independientes entre sí; 4, 5, 7 y 8 van después de 2; 9 después de 4 y 7 (trae sus propias políticas restrictivas). Si se crea una tabla después de 7, repetir 7.
 
 ## Revisar antes de ejecutar
 

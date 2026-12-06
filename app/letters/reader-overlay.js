@@ -72,7 +72,7 @@ export async function openLetterReader(letter, opts = {}) {
   await lettersStyles();
   if (S.open) { // ya hay un lector abierto: se cambia de carta sin una entrada nueva
     S.letter = letter; S.opts = { ...S.opts, ...opts };
-    readState.markRead(letter.id);
+    if (!letter.preview) readState.markRead(letter.id);
     S.reader.update(modelFor(letter, S.opts), { read: readLabel() });
   } else {
     S.reader ??= createReader({ onRequestClose: requestClose, onNavigate: step });
@@ -80,7 +80,7 @@ export async function openLetterReader(letter, opts = {}) {
     const a = document.activeElement;
     S.opener = a instanceof HTMLElement && a !== document.body ? a : null;
     S.scrollY = window.scrollY;
-    readState.markRead(letter.id);
+    if (!letter.preview) readState.markRead(letter.id);
     S.reader.open(modelFor(letter, opts), { read: readLabel(), animate: opts.animate !== false });
     S.open = true;
     try { history.pushState({ ...(history.state || {}), ztLetterReader: letter.id }, '', location.href); S.pushed = true; } catch { S.pushed = false; }

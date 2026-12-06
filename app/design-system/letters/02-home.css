@@ -60,20 +60,20 @@
   .lt-coll--hugs { grid-area: hugs; } .lt-coll--reasons { grid-area: reasons; } .lt-coll--birthday { grid-area: birthday; } .lt-coll--new { grid-area: new; }
 
   .lt-coll {
-    --lt-fg: var(--zg-ink); --lt-fg-soft: var(--zg-muted-strong); --lt-accent: var(--zg-purple); --lt-chip: var(--zg-white);
-    position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto;
+    --lt-fg: var(--zg-ink); --lt-fg-soft: var(--zg-muted-strong); --lt-accent: var(--zg-purple); --lt-chip: var(--zg-white); --lt-art-w: 56px;
+    position: relative; display: grid; grid-template-columns: var(--lt-art-w) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto;
     grid-template-areas: "art text" "meta meta" "years years"; column-gap: var(--zg-sp-4); row-gap: var(--zg-sp-3); align-items: start;
     padding: var(--zg-sp-5); border-radius: var(--lt-r); color: var(--lt-fg); overflow: clip; isolation: isolate;
     transition: transform var(--zg-dur) var(--zg-ease), box-shadow var(--zg-dur) var(--zg-ease);
   }
   .lt-coll:hover { transform: translateY(-2px); box-shadow: var(--zg-shadow-1); }
   .lt-coll:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: 3px; }
-  .lt-coll__art { grid-area: art; display: flex; align-items: flex-start; justify-content: center; min-width: 56px; color: var(--lt-accent); }
+  .lt-coll__art { grid-area: art; display: flex; align-items: flex-start; justify-content: center; min-width: 0; color: var(--lt-accent); }
   .lt-ico { width: 56px; height: 56px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .lt-ico .f { fill: currentColor; stroke: none; }
   .lt-ico .a { color: var(--zg-pink); }
   .lt-ico .t { fill: currentColor; stroke: none; font-family: var(--zg-font-display); font-weight: 600; font-size: 17px; }
-  .lt-hundred { font-family: var(--zg-font-display); font-style: italic; font-weight: 600; font-size: 2.5rem; line-height: 1; letter-spacing: -0.04em; color: var(--zg-pink); }
+  .lt-hundred { font-family: var(--zg-font-display); font-style: italic; font-weight: 600; font-size: 2.25rem; line-height: 1; letter-spacing: -0.04em; color: var(--zg-pink); white-space: nowrap; }
   .lt-coll__text { grid-area: text; display: grid; gap: 4px; align-self: start; }
   .lt-coll__title { font-size: clamp(1.1875rem, 1.05rem + 0.6vw, 1.5rem); line-height: 1.12; letter-spacing: -0.008em; color: inherit; font-variant-numeric: lining-nums; }
   .lt-coll__desc { margin: 0; font-size: var(--zg-fs-small); line-height: 1.45; color: var(--lt-fg-soft); }
@@ -99,7 +99,7 @@
 
   @media (min-width: 1000px) {
     /* «Cartas nuevas» ocupa todo el ancho: una sola fila baja */
-    .lt-coll--new { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto; grid-template-areas: "art text meta"; align-items: center; }
+    .lt-coll--new { grid-template-columns: var(--lt-art-w) minmax(0, 1fr) auto; grid-template-rows: auto; grid-template-areas: "art text meta"; align-items: center; }
     .lt-coll--new .lt-coll__meta { flex-wrap: nowrap; gap: var(--zg-sp-6); }
   }
   @media (max-width: 559px) {
@@ -107,8 +107,9 @@
     .lt-shelf--new { grid-template-areas: "months" "notes" "hugs" "reasons" "birthday" "new"; }
     .lt-coll { padding: var(--zg-sp-4) var(--zg-sp-5); column-gap: var(--zg-sp-3); row-gap: var(--zg-sp-2); }
     .lt-coll--white, .lt-coll--paper { padding: calc(var(--zg-sp-4) + 6px) calc(var(--zg-sp-5) + 6px); }
+    .lt-coll { --lt-art-w: 48px; }      /* misma columna de ilustración en todas las tarjetas: los títulos arrancan en la misma línea */
     .lt-ico { width: 48px; height: 48px; }
-    .lt-coll__art { min-width: 48px; }
+    .lt-hundred { font-size: 1.9rem; }
   }
 
   /* Nota honesta (sin esquema de cartas nuevas) */

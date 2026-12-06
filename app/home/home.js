@@ -1,6 +1,6 @@
 // Vista Inicio. El HTML ya viene en index.html (pinta sin esperar a JS); aquí solo se "hidrata":
 // saludo, tiempo juntos, la portada (foto impresa que rota al azar), el mensaje del día con su calendario (app/home/letters-panel.js)
-// y «Sorpréndeme». La sección «Momentos que guardamos» ya no existe: Inicio no consulta la galería ni mantiene su rotación.
+// y «Un recuerdo contigo ♡». La sección «Momentos que guardamos» ya no existe: Inicio no consulta la galería ni mantiene su rotación.
 // Todo se detiene al salir de Inicio, con la pestaña oculta, fuera de pantalla, en pausa o con movimiento reducido; el reloj corre solo
 // con Inicio visible (y de paso detecta el cambio de día de Bogotá para cambiar el mensaje). Sin temporizadores por foto.
 import { HERO_PHOTOS, HERO_ROTATION, COUPLE_START, POLAROID_PHOTOS, POLAROID_ROTATION, POLAROID_DAY_PHOTOS } from '../config.js';
@@ -109,14 +109,14 @@ export default {
     paintGreeting(root);
     paintTime(root);
 
-    // «Sorpréndeme» (delegación: un solo listener). Su hoja y sus mensajes se descargan al tocar, no al abrir Inicio.
+    // «Un recuerdo contigo ♡» (delegación: un solo listener). Su hoja, su consulta de fotos y su código se descargan al tocar, no al abrir Inicio.
     root.addEventListener('click', (e) => {
-      const trigger = e.target instanceof Element ? e.target.closest('[data-detail]') : null;
+      const trigger = e.target instanceof Element ? e.target.closest('[data-memory]') : null;
       if (!trigger) return;
       e.preventDefault();
-      import('../features/details.js')
-        .then((m) => m.openDetail(trigger.dataset.detail))
-        .catch((err) => console.warn('[inicio] no se pudo abrir el detalle (¿sin conexión?)', err));
+      import('./memory.js')
+        .then((m) => m.openMemory())
+        .catch((err) => console.warn('[inicio] no se pudo abrir el recuerdo (¿sin conexión?)', err));
     });
 
     // El mensaje del día y el calendario se rellenan después del primer pintado (la portada y el saludo no esperan a los textos).

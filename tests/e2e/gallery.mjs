@@ -1040,9 +1040,8 @@ async function checkDates(pg, label, { plan = D_PLAN, undated = D_UNDATED, color
   t(`${label}: sin solapes entre fotos`, !tp, tp && tp.join(' x '));
   // lectura: cada grupo no queda por encima del anterior (salvo la tolerancia de la franja) y, en la misma franja, va a su derecha
   let flowOrder; let flowBad = '';
-  if (mobile) flowOrder = d.months.every((m, i) => i === 0 || m.y >= d.months[i - 1].y - 41 || d.years.some((y) => y.y > d.months[i - 1].y && y.y < m.y));
-  else {
-    // escritorio (bandas): dentro de una banda se lee por columnas, de izquierda a derecha y de arriba abajo; luego baja a la banda siguiente o al año siguiente
+  {
+    // bandas (móvil y escritorio): dentro de una banda se lee por columnas, de izquierda a derecha y de arriba abajo; luego baja a la banda siguiente o al año siguiente
     let bandBottom = 0; flowOrder = true;
     d.months.forEach((m, i) => {
       if (i === 0) { bandBottom = m.y + m.h; return; }
@@ -1060,11 +1059,13 @@ async function checkDates(pg, label, { plan = D_PLAN, undated = D_UNDATED, color
   const empty = 1 - area / (d.W * d.H);
   info(`${label}: ${d.months.length} grupos en ${Math.round(d.H)} px, ${(empty * 100).toFixed(1)} % de área vacía`);
   if (mobile) t(`${label}: sin grandes huecos (${(empty * 100).toFixed(1)} % de área vacía, máx. 30 %)`, empty <= 0.3, `${(empty * 100).toFixed(1)}`);
-  else {
-    // escritorio: vacío BRUTO (todo lo que no cubre un grupo) y vacío EVITABLE (donde cabría otro mes completo; sin la cola cronológica de cada año), con la métrica de dates-compose.js
+  {
+    // vacío BRUTO (todo lo que no cubre un grupo) y vacío EVITABLE (donde cabría otro mes completo; sin la cola cronológica de cada año), con la métrica de dates-compose.js
     const es = emptyStats(all.map((e) => ({ type: e.text !== undefined ? 'year' : 'month', x: e.x, y: e.y, w: e.w, h: e.h })).sort((a, b) => a.y - b.y || (a.type === 'year' ? -1 : 1) - (b.type === 'year' ? -1 : 1) || a.x - b.x), { W: d.W }, d.H);   // en orden de lectura (cada año antes de sus meses)
     info(`${label}: vacío bruto ${(es.gross * 100).toFixed(1)} %, evitable ${(es.avoidable * 100).toFixed(1)} % (${(es.avoidableNoTail * 100).toFixed(1)} % sin la cola de cada año)`);
     t(`${label}: sin huecos evitables (${(es.avoidableNoTail * 100).toFixed(1)} % donde cabría otro mes, máx. 5 %; bruto ${(es.gross * 100).toFixed(1)} %, máx. 25 %)`, es.avoidableNoTail <= 0.05 && es.gross <= 0.25, `${(es.avoidableNoTail * 100).toFixed(1)} / ${(es.gross * 100).toFixed(1)}`);
+    if (mobile) t(`${label}: móvil sin huecos evitables (${(es.avoidableNoTail * 100).toFixed(1)} % ≤ 2 %; bruto ${(es.gross * 100).toFixed(1)} % ≤ 12 %)`, es.avoidableNoTail <= 0.02 && es.gross <= 0.12, `${(es.avoidableNoTail * 100).toFixed(1)} / ${(es.gross * 100).toFixed(1)}`);
+    if (!mobile) {
     const solo = d.months.filter((m) => m.tiles.length === 1 && m.kind !== 'strip' && m.tiles[0].h > m.tiles[0].w * 1.2);
     t(`${label}: una sola foto vertical forma un bloque compacto con el nombre arriba (${solo.map((m) => `${Math.round(m.w)}×${Math.round(m.h)}`).join(', ')})`, solo.length >= 1 && solo.every((m) => m.w <= 0.3 * d.W && m.tiles[0].y >= m.y + 30 && m.tiles[0].y - m.y < 70), solo.map((m) => `${Math.round(m.w)}×${Math.round(m.h)} foto en ${Math.round(m.tiles[0].y - m.y)}`).join('; '));
     const four = d.months[plan.findIndex((p) => p[2] === 4)];
@@ -1074,13 +1075,18 @@ async function checkDates(pg, label, { plan = D_PLAN, undated = D_UNDATED, color
     const sizes = d.months.flatMap((m) => m.tiles.map((x) => Math.sqrt(x.w * x.h)));
     const cap = Math.round(1.3 * 420 * profileFor(d.W).scale);        // «enorme» = 1,3 × el lado medio de referencia (420 px × escala del ancho)
     t(`${label}: ninguna foto diminuta (< 70 px de lado medio) ni enorme (> ${cap} px) por encajar el puzle (${Math.round(Math.min(...sizes))}–${Math.round(Math.max(...sizes))} px)`, Math.min(...sizes) >= 70 && Math.max(...sizes) <= cap, `${Math.min(...sizes)}–${Math.max(...sizes)}`);
+    }
   }
   if (mobile) {
-    // a 320 px el patrón se simplifica (un solo grupo junto al vertical; el siguiente puede ir a todo el ancho): se exigen 2 grupos apilados desde 340 px
-    const tall = d.months[0]; const side = d.months.slice(1, d.W < 340 ? 2 : 3);
-    t(`${label}: composición móvil: vertical ≈ 38 % a la izquierda, dos grupos horizontales apilados a la derecha (62 %; a 320 px basta uno)`, tall.tiles.length === 1 && tall.span === 3 && Math.abs(tall.w / d.W - 0.38) < 0.04 && side.every((m) => m.x > tall.x + tall.w - 1 && Math.abs((m.w + tall.w + 7) - d.W) < 8) && (side.length < 2 || side[1].y >= side[0].y + side[0].h - 1), JSON.stringify({ span: tall.span, w: tall.w, side: side.map((m) => [m.x, m.y, m.w]) }));
-    const strips = d.months.filter((m) => m.kind === 'strip');
-    t(`${label}: los meses de una foto horizontal son tiras compactas (foto a la izquierda, información a la derecha) de ≤ 150 px`, strips.length >= 2 && strips.every((m) => m.h <= 150 && m.tiles.length === 1 && m.w >= d.W - 1), strips.map((m) => `${m.w}x${m.h}`).join(','));
+    // bandas: cada banda es un rectángulo; un vertical junto a dos horizontales apilados (noviembre/julio) cierra a la misma altura, sin hueco debajo de ninguno
+    const holes = d.months.map((a) => {
+      const yearTop = d.years.map((y) => y.y).filter((y) => y > a.y).sort((p, q) => p - q)[0] ?? Infinity;
+      const below = d.months.filter((x) => x !== a && x.y >= a.y + a.h - 1 && x.y < yearTop && x.x < a.x + a.w - 4 && x.x + x.w > a.x + 4).sort((p, q) => p.y - q.y)[0];
+      return below ? Math.round(below.y - (a.y + a.h)) : 0;
+    });
+    t(`${label}: ningún hueco bajo un mes (el mayor mide ${Math.max(...holes)} px; ≤ 12 px)`, Math.max(...holes) <= 12, holes.join(','));
+    const nov = d.months[0]; const jul = d.months[1];
+    t(`${label}: noviembre (1 vertical) y julio (2 horizontales) no se montan y, si comparten banda, cierran a la misma altura`, !dOverlap(nov, jul) && (jul.y >= nov.y + nov.h - 1 || nov.y >= jul.y + jul.h - 1 || Math.abs((nov.y + nov.h) - (jul.y + jul.h)) <= 2), JSON.stringify([[nov.x, nov.y, nov.w, nov.h], [jul.x, jul.y, jul.w, jul.h]]));
     t(`${label}: encabezados y selectores táctiles ≥ 44 px`, d.months.every((m) => !m.go || m.go.h >= 0) && d.chips.every((c) => c.h >= 43.5), d.chips.map((c) => c.h).join(','));
     t(`${label}: hueco entre grupos de 6–8 px (±1 px de redondeo)`, (() => { const gaps = []; for (let i = 0; i < d.months.length; i += 1) for (let j = 0; j < d.months.length; j += 1) { const a = d.months[i]; const b = d.months[j]; if (i !== j && a.x < b.x + b.w && b.x < a.x + a.w && b.y >= a.y + a.h - 1) gaps.push(b.y - (a.y + a.h)); } return gaps.length > 0 && Math.min(...gaps) >= 4.5 && Math.min(...gaps) <= 9; })(), `hueco mínimo entre grupos: ${(() => { const gs = []; for (let i = 0; i < d.months.length; i += 1) for (let j = 0; j < d.months.length; j += 1) { const a = d.months[i]; const b = d.months[j]; if (i !== j && a.x < b.x + b.w && b.x < a.x + a.w && b.y >= a.y + a.h - 1) gs.push(b.y - (a.y + a.h)); } return gs.length ? Math.min(...gs).toFixed(1) : 'sin pares'; })()} px`);
   }

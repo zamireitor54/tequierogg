@@ -149,7 +149,29 @@ function createNotifier({ config, subscriptions, loadDailyMessages, loadChapterT
     return { dayNum: day.index, chapter: day.chapter, sent: results };
   }
 
-  return { buildPayload, sendDaily, sendImmediate };
+  /**
+   * Un aviso para UNA cuenta (detalles, una carta nueva): solo a los dispositivos que ya son suyos. Los antiguos sin dueño no reciben esto:
+   * podrían ser de la otra persona. Sin VAPID o sin dispositivos: { sent: [] } con el motivo.
+   */
+  async function sendToUser(userId, payload) {
+    if (!config.vapid.publicKey || !config.vapid.privateKey) return { sent: [], reason: 'sin_vapid' };
+    const id = String(userId || '').toLowerCase();
+    if (!owners.has(id)) return { sent: [], reason: 'cuenta_no_autorizada' };
+    const mine = (await subscriptions.listActive()).filter((r) => String(r.user_id || '').toLowerCase() === id);
+    if (!mine.length) return { sent: [], reason: 'sin_dispositivo' };
+    const body = { icon: `${config.assetUrl}/img/brand/icon-192.png`, badge: `${config.assetUrl}/img/brand/badge-96.png`, ...payload };
+    const sent = [];
+    for (const record of mine) {
+      try { await push(record, JSON.stringify(body)); sent.push({ status: 'sent' }); } catch (error) {
+        const code = error?.statusCode || 0;
+        if (code === 404 || code === 410) { await subscriptions.update(record.endpoint, { is_active: false, updated_at: now().toISOString() }); sent.push({ status: 'deactivated' }); }
+        else { log.error('Falló un aviso para una cuenta:', error?.statusCode || error?.message); sent.push({ status: 'failed' }); }
+      }
+    }
+    return { sent };
+  }
+
+  return { buildPayload, sendDaily, sendImmediate, sendToUser };
 }
 
 module.exports = { createNotifier, FIXED_PUSH_HOUR, FIXED_PUSH_MINUTE };

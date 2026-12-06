@@ -58,7 +58,8 @@ export function memoryFor(content, dateKey, todayKey = dateKey) {
 }
 
 const PRIORITY = ['new-letters', 'months', 'chapter-two', 'chapter-one'];
-const priorityOf = (l) => { const i = PRIORITY.indexOf(l.collection); return i < 0 ? PRIORITY.length : i; };
+// Una dedicatoria escrita desde el rincón acompaña al mensaje del día: va después de todo lo demás, nunca lo sustituye.
+const priorityOf = (l) => { if (l.dedication) return PRIORITY.length; const i = PRIORITY.indexOf(l.collection); return i < 0 ? PRIORITY.length : i; };
 
 /** Cartas legibles de un día, la más prioritaria primero (nueva > mensual > capítulo). El diario y la carta del día 11 conviven: ninguno sustituye al otro. */
 export function lettersOfDay(content, dateKey, todayKey) {
@@ -163,12 +164,13 @@ export function contextChip(letter, { isToday = false } = {}) {
   if (letter.collection === 'chapter-one') { const d = letter.dateKey ? chapterDay(letter.dateKey) : null; return d ? `Primer capítulo · Día ${d.number}` : 'Primer capítulo'; }
   if (letter.collection === 'chapter-two') { const d = letter.dateKey ? chapterDay(letter.dateKey, CHAPTER_TWO) : null; return d ? `Segundo capítulo · Día ${d.number}` : 'Segundo capítulo'; }
   if (letter.collection === 'months') return letter.variant === 'anniversary' ? 'Nuestro aniversario' : 'Nuestro mes';
+  if (letter.dedication) return letter.title || 'Una dedicatoria más';
   if (letter.collection === 'new-letters') return 'Carta nueva';
   return '';
 }
 
 /** Nombre corto de una carta hermana (varias en un mismo día): su título original o su número. */
-const siblingLabel = (letter) => (letter.collection === 'months' ? (letter.variant === 'anniversary' ? 'Nuestro aniversario' : 'Nuestro mes') : letter.collection === 'chapter-one' ? 'Primer capítulo' : letter.collection === 'chapter-two' ? 'Segundo capítulo' : letter.collection === 'new-letters' ? 'Carta nueva' : titleOf(letter));
+const siblingLabel = (letter) => (letter.dedication ? (letter.title || 'Una dedicatoria más') : letter.collection === 'months' ? (letter.variant === 'anniversary' ? 'Nuestro aniversario' : 'Nuestro mes') : letter.collection === 'chapter-one' ? 'Primer capítulo' : letter.collection === 'chapter-two' ? 'Segundo capítulo' : letter.collection === 'new-letters' ? 'Carta nueva' : titleOf(letter));
 
 /**
  * Todo lo que pinta la tarjeta del mensaje para la vista de `resolveDay` (puro: sin DOM).

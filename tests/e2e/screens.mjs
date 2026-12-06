@@ -41,7 +41,7 @@ try {
   await step('ajustes-390', async () => { await pg.goto('/#/ajustes'); await pg.sleep(500); await shot('ajustes-390'); });
 
   /* Modales */
-  await step('sorprendeme-390', async () => { await pg.goto('/'); await pg.click('.home-surprise'); await pg.sleep(600); await shot('modal-sorprendeme-390'); });
+  await step('recuerdo-contigo-390', async () => { await pg.goto('/'); await pg.click('.home-recuerdo'); await pg.sleep(600); await shot('modal-recuerdo-contigo-390'); });
   await step('cuenta-390', async () => { await pg.goto('/#/cuenta'); await pg.waitFor("document.querySelector('dialog.gf-dialog--auth[open]')", 15000); await pg.sleep(500); await shot('modal-cuenta-390'); });
   await step('notificaciones-390', async () => { await pg.goto('/#/notificaciones'); await pg.waitFor("document.querySelector('#push-settings-modal:not([hidden])')", 15000); await pg.sleep(500); await shot('modal-notificaciones-390'); });
   await step('cuadernos-390', async () => { await pg.goto('/#/cuadernos'); await pg.waitFor("document.querySelector('.nb-frame')", 15000); await pg.sleep(500); await shot('modal-cuadernos-390'); });

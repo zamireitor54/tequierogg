@@ -57,6 +57,7 @@ const TARGETS = [
   { sel: '.wd-card--time', href: '#/tiempo', view: 'tiempo', label: 'Nuestro tiempo juntos' },
   { sel: '.wd-card--books', href: '#/cuadernos', overlay: true, label: 'Nuestros cuadernos' },
   { sel: '.wd-card--gifts', href: '#/experiencias', view: 'experiencias', label: 'Experiencias especiales' },
+  { sel: '.wd-row[href="#/rincon"]', href: '#/rincon', view: 'rincon', label: 'Mi pequeño rincón' },
   { sel: '.wd-row[href="#/notificaciones"]', href: '#/notificaciones', overlay: true, label: 'Notificaciones' },
   { sel: '.wd-row[href="#/cuenta"]', href: '#/cuenta', overlay: true, label: 'Cuenta' },
   { sel: '.wd-row[href="#/ajustes"]', href: '#/ajustes', view: 'ajustes', label: 'Configuración' },
@@ -106,7 +107,7 @@ try {
     t('Tiempo: contador real, «Desde el 11 de enero de 2026», acción → /tiempo', /\d+ (año|años|mes|meses|día|días)/.test(by(/time/).txt) && /Desde el 11 de enero de 2026/.test(by(/time/).txt) && by(/time/).href === '#/tiempo');
     t('Experiencias: regalos, cumpleaños, aniversarios y experiencias guardadas, SIN fechas ni sorpresas concretas', /regalos/i.test(by(/gifts/).txt) && /cumpleaños/.test(by(/gifts/).txt) && /aniversarios/.test(by(/gifts/).txt) && /experiencias guardadas/.test(by(/gifts/).txt) && !/\d/.test(by(/gifts/).txt) && by(/gifts/).href === '#/experiencias', by(/gifts/).txt);
     const space = await json(pg, `[...document.querySelectorAll('.wd-space .wd-row')].map((a) => [a.getAttribute('href'), a.querySelector('.wd-row__title').textContent.trim()])`);
-    t('«Tu espacio»: Notificaciones, Cuenta y Configuración con sus rutas', JSON.stringify(space) === JSON.stringify([['#/notificaciones', 'Notificaciones'], ['#/cuenta', 'Cuenta'], ['#/ajustes', 'Configuración']]) && (await text(pg, '.wd-space__title')) === 'Tu espacio', JSON.stringify(space));
+    t('«Tu espacio»: Mi pequeño rincón, Notificaciones, Cuenta y Configuración con sus rutas', JSON.stringify(space) === JSON.stringify([['#/rincon', 'Mi pequeño rincón'], ['#/notificaciones', 'Notificaciones'], ['#/cuenta', 'Cuenta'], ['#/ajustes', 'Configuración']]) && (await text(pg, '.wd-space__title')) === 'Tu espacio', JSON.stringify(space));
     t('el mapa de «Nuestros lugares» es un dibujo SVG (sin Leaflet ni teselas ni imágenes de mapa)', await pg.eval(`(() => { const m = document.querySelector('.wd-places__map'); return !!m.querySelector('svg') && !m.querySelector('img, canvas, iframe') && !document.querySelector('.leaflet-container, link[href*="leaflet"], script[src*="leaflet"]'); })()`));
     t('las ilustraciones son decorativas (aria-hidden) y cada tarjeta tiene nombre accesible', await pg.eval(`[...document.querySelectorAll('.wd-card svg.wd-art')].every((s) => s.getAttribute('aria-hidden') === 'true') && [...document.querySelectorAll('.wd-card')].every((a) => a.textContent.trim().length > 10)`));
 
@@ -144,8 +145,8 @@ try {
     await open(pg, '#/mas', 'mas');
     await pg.eval(`document.querySelector('.wd-card--places').focus()`);
     const order = [];
-    for (let i = 0; i < 7; i++) { order.push(await pg.eval("(document.activeElement.getAttribute('href') || '')")); await pg.press('Tab', { code: 'Tab', vk: 9 }); }
-    t('Tab recorre las siete entradas en orden visual: lugares, tiempo, cuadernos, experiencias, notificaciones, cuenta, configuración', JSON.stringify(order) === JSON.stringify(['#/lugares', '#/tiempo', '#/cuadernos', '#/experiencias', '#/notificaciones', '#/cuenta', '#/ajustes']), JSON.stringify(order));
+    for (let i = 0; i < 8; i++) { order.push(await pg.eval("(document.activeElement.getAttribute('href') || '')")); await pg.press('Tab', { code: 'Tab', vk: 9 }); }
+    t('Tab recorre las ocho entradas en orden visual: lugares, tiempo, cuadernos, experiencias, rincón, notificaciones, cuenta, configuración', JSON.stringify(order) === JSON.stringify(['#/lugares', '#/tiempo', '#/cuadernos', '#/experiencias', '#/rincon', '#/notificaciones', '#/cuenta', '#/ajustes']), JSON.stringify(order));
     t('el foco por teclado se ve (anillo de 2 px) en las tarjetas y en las filas', await pg.eval(`(() => { const ring = (e) => { e.focus(); const c = getComputedStyle(e); return c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2; }; return ['.wd-card--places', '.wd-card--time', '.wd-card--books', '.wd-card--gifts', '.wd-row[href="#/cuenta"]'].every((s) => ring(document.querySelector(s))); })()`));
     await pg.viewport(...MOBILE);
     await pg.prepare({ now: NOW });
@@ -243,7 +244,7 @@ try {
               const [time, places, books, gifts] = ['time', 'places', 'books', 'gifts'].map((k) => m.cards.find((_, i) => i === ['places', 'time', 'books', 'gifts'].indexOf(k)));
               t(`${tag}: móvil/tableta — tarjetas anchas y verticales de dimensiones distintas (no siete botones iguales)`, time.w > books.w * 1.6 && Math.abs(time.h - books.h) > 20 && Math.abs(books.w - gifts.w) < 1.5, JSON.stringify([time, places, books, gifts].map((c) => [Math.round(c.w), Math.round(c.h)])));
             }
-            t(`${tag}: «Tu espacio» son tres filas de 56–110 px`, m.heights.length === 3 && m.heights.every((x) => x >= 56 && x <= 110), JSON.stringify(m.heights));
+            t(`${tag}: «Tu espacio» son cuatro filas de 56–110 px`, m.heights.length === 4 && m.heights.every((x) => x >= 56 && x <= 110), JSON.stringify(m.heights));
           }
           if (SHOTS) await wide.shot(path.join(OUT, `${view === 'mas' ? 'mas' : 'tiempo'}-${w}.png`), { full: true });
         }

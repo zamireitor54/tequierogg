@@ -147,13 +147,15 @@ function spaceRow({ href, iconName, title, rose = false, signedDot = false }) {
 }
 
 function spaceSection() {
+  const corner = spaceRow({ href: '#/rincon', iconName: 'heart', title: 'Mi pequeño rincón', rose: true });
+  corner.sub.textContent = 'Lo que compartimos, tus palabras y los detalles';
   const notif = spaceRow({ href: '#/notificaciones', iconName: 'bell', title: 'Notificaciones' });
   const account = spaceRow({ href: '#/cuenta', iconName: 'userRound', title: 'Cuenta', rose: true, signedDot: true });
   const settings = spaceRow({ href: '#/ajustes', iconName: 'sliders', title: 'Configuración' });
   const el = h(
     'section', { class: 'wd-space', 'aria-labelledby': 'wd-space-title' },
     h('h2', { class: 'wd-space__title', id: 'wd-space-title' }, 'Tu espacio'),
-    h('div', { class: 'wd-space__list' }, notif.el, account.el, settings.el),
+    h('div', { class: 'wd-space__list' }, corner.el, notif.el, account.el, settings.el),
   );
   /** Estado real de este dispositivo (sin cargar nada): permiso de avisos, sesión guardada y preferencia de animaciones. */
   const paint = () => {

@@ -1,4 +1,4 @@
-// "Pequeños detalles para ti": Sorpréndeme, 100 razones, mensajes para un abrazo, notitas de amor y cumpleaños anteriores.
+// "Pequeños detalles para ti": 100 razones, mensajes para un abrazo, notitas de amor y cumpleaños anteriores.
 // Los textos viven en content/historico/colecciones.js (se conservan intactos) y se cargan solo al abrir una hoja.
 // Todo se inserta con textContent: ningún mensaje se interpreta como HTML.
 import { historicCollections } from '../services/historic.js';
@@ -13,13 +13,6 @@ const DETAILS = {
   birthday: { title: 'Mensajitos para mi fresita', lead: 'Aquí unas palabras que quiero decirte.', key: 'birthdayMessages' },
 };
 
-const FALLBACK = [
-  'Eres lo mejor que me ha pasado.',
-  'Te elijo, hoy y siempre.',
-  'Contigo cualquier día se vuelve especial.',
-  'Eres mi favorita, en serio.',
-];
-
 const loadingNode = () => h('p', { class: 'zg-empty' }, 'Cargando…');
 
 function messageList(items, { numbered = false } = {}) {
@@ -30,37 +23,6 @@ function messageList(items, { numbered = false } = {}) {
       h('li', { class: 'zg-msg' }, h('span', { class: 'zg-msg__n' }, numbered ? `${i + 1}.` : '♡'), h('span', { class: 'zg-msg__text' }, text)),
     ),
   );
-}
-
-function randomPool(m) {
-  const pool = [
-    ...(Array.isArray(m?.loveNotes) ? m.loveNotes : []),
-    ...(Array.isArray(m?.birthdayMessages) ? m.birthdayMessages : []),
-    ...(Array.isArray(m?.hundredReasons) ? m.hundredReasons : []),
-  ];
-  return pool.length ? pool : FALLBACK;
-}
-
-async function openSurprise() {
-  const text = h('span', { class: 'zg-msg__text' }, '…');
-  const card = h('p', { class: 'zg-msg zg-msg--solo', 'aria-live': 'polite' }, text);
-  const again = h('button', { class: 'zg-btn zg-btn--secondary', type: 'button', disabled: true }, 'Otra más');
-  const thanks = h('button', { class: 'zg-btn zg-btn--primary', type: 'button' }, 'Gracias 💗');
-  const sheet = openSheet({ title: 'Sorpresa para ti', body: card, footer: [again, thanks] });
-  thanks.addEventListener('click', () => sheet.close());
-
-  let pool = FALLBACK;
-  try { pool = randomPool(await historicCollections()); } catch { /* sin conexión: mensajes de reserva */ }
-  let last = -1;
-  const pick = () => {
-    let i = Math.floor(Math.random() * pool.length);
-    if (pool.length > 1 && i === last) i = (i + 1) % pool.length;
-    last = i;
-    return pool[i];
-  };
-  text.textContent = pick();
-  again.disabled = false;
-  again.addEventListener('click', () => { text.textContent = pick(); });
 }
 
 async function openCollection(def) {
@@ -77,12 +39,11 @@ async function openCollection(def) {
   }
 }
 
-/** @param {'surprise'|'reasons'|'hug'|'notes'|'birthday'} kind */
+/** @param {'reasons'|'hug'|'notes'|'birthday'} kind */
 export function openDetail(kind) {
-  if (kind === 'surprise') return openSurprise();
   const def = DETAILS[kind];
   if (!def) return undefined;
   return openCollection(def);
 }
 
-export const DETAIL_KINDS = ['surprise', ...Object.keys(DETAILS)];
+export const DETAIL_KINDS = Object.keys(DETAILS);

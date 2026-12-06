@@ -130,7 +130,7 @@ export default {
           h('a', { class: 'zg-iconbtn wt-back', href: '#/mas', 'aria-label': 'Volver a Nuestro pequeño mundo' }, icon('arrowLeft')),
           h('div', {}, h('h1', { class: 'wt-title' }, 'Nuestro ', h('em', {}, 'tiempo'), ' juntos'), h('p', { class: 'wt-sub' }, `Desde el ${since}.`)),
         ),
-        h('section', { class: 'wt-hero', 'aria-labelledby': 'wt-headline' }, icon('heart', 'wt-hero__heart'), headline, big, clockEl, totals),
+        h('section', { class: 'wt-hero', 'aria-labelledby': 'wt-headline' }, h('div', { class: 'wt-orn', 'aria-hidden': 'true' }, icon('heart', 'wt-hero__heart')), headline, big, clockEl, totals, h('p', { class: 'wt-dedic' }, 'Cada día, contigo ♡')),
         nextSection,
         photosSection,
       ),

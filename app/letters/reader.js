@@ -39,7 +39,13 @@ export function createReader({ onRequestClose, onNavigate } = {}) {
       status: h('span', { class: 'lt-paper__status' }),
       prev: navButton('prev'),
       next: navButton('next'),
+      acts: h('div', { class: 'lt-acts', hidden: true }),
+      confirm: h('button', { class: 'lt-act', type: 'button', 'data-act': 'read' }),
+      fav: h('button', { class: 'lt-act', type: 'button', 'data-act': 'favorite', 'aria-pressed': 'false' }),
+      love: h('button', { class: 'lt-act', type: 'button', 'data-act': 'reaction' }),
+      actNote: h('p', { class: 'lt-acts__note', role: 'status' }),
     };
+    parts.acts.append(h('div', { class: 'lt-acts__row' }, parts.confirm, parts.fav, parts.love), parts.actNote);
     parts.back.append(icon('arrowLeft'), parts.backLabel);
     const paper = h('article', { class: 'lt-paper' },
       staticHtml('div', 'lt-flap', ENVELOPE_FLAP),
@@ -47,6 +53,7 @@ export function createReader({ onRequestClose, onNavigate } = {}) {
       h('div', { class: 'lt-orn', 'aria-hidden': 'true' }, h('i')),
       parts.body,
       h('div', { class: 'lt-orn', 'aria-hidden': 'true' }, h('i')),
+      parts.acts,
       h('footer', { class: 'lt-paper__foot' }, parts.read, parts.author, parts.status));
     dialog = h('dialog', { class: 'lt-reader zg-native', 'aria-labelledby': titleId },
       h('div', { class: 'lt-reader__bar' }, parts.back, parts.pos, parts.close),
@@ -56,6 +63,9 @@ export function createReader({ onRequestClose, onNavigate } = {}) {
 
     parts.back.addEventListener('click', () => onRequestClose?.());
     parts.close.addEventListener('click', () => onRequestClose?.());
+    parts.confirm.addEventListener('click', () => act('read'));
+    parts.fav.addEventListener('click', () => act('favorite'));
+    parts.love.addEventListener('click', () => act('reaction'));
     parts.prev.el.addEventListener('click', () => onNavigate?.('prev'));
     parts.next.el.addEventListener('click', () => onNavigate?.('next'));
     dialog.addEventListener('cancel', (e) => { e.preventDefault(); onRequestClose?.(); }); // Esc: el índice decide cómo cerrar (historial)
@@ -78,8 +88,47 @@ export function createReader({ onRequestClose, onNavigate } = {}) {
     return { el, what, date };
   }
 
+  /* ── «Ya la leí», favorita y «Me encantó» (letter-actions.js; no existen en la vista previa del editor ni sin sesión) ── */
+  let actState = { id: null, confirmed: false, favorite: false, busy: false };
+  function paintActs() {
+    parts.confirm.replaceChildren(icon('check'), actState.confirmed ? 'Lectura confirmada' : 'Ya la leí');
+    parts.confirm.setAttribute('aria-disabled', String(actState.confirmed));
+    parts.fav.replaceChildren(icon('star'), actState.favorite ? 'En favoritas' : 'Guardar en favoritas');
+    parts.fav.setAttribute('aria-pressed', String(actState.favorite));
+    parts.love.replaceChildren(icon('heart'), 'Me encantó');
+  }
+  async function loadActs(model) {
+    parts.acts.hidden = true;
+    parts.actNote.textContent = '';
+    if (model.preview || !model.id) return;
+    try {
+      const m = await import('./letter-actions.js');
+      m.letterOpened(model.id);
+      const st = await m.letterState(model.id);
+      if (lastModel?.id !== model.id) return;
+      actState = { id: model.id, confirmed: st.confirmed, favorite: st.favorite, busy: false };
+      paintActs();
+      parts.acts.hidden = !st.signedIn;
+    } catch { parts.acts.hidden = true; }
+  }
+  async function act(kind) {
+    const id = lastModel?.id;
+    if (!id || actState.busy || (kind === 'read' && actState.confirmed)) return;
+    actState.busy = true;
+    try {
+      const m = await import('./letter-actions.js');
+      if (kind === 'read') { await m.confirmRead(id); actState.confirmed = true; parts.actNote.textContent = 'Guardado: la confirmaste como leída.'; }
+      else if (kind === 'favorite') { actState.favorite = await m.setFavorite(id, !actState.favorite); parts.actNote.textContent = actState.favorite ? 'Guardada en tus favoritas.' : 'Quitada de tus favoritas.'; }
+      else parts.actNote.textContent = (await m.react(id)) ? 'Tu corazón ya está en su rincón ♡' : 'Tu corazón se queda aquí: para que lo vea, comparte tus reacciones en Mi pequeño rincón.';
+    } catch { parts.actNote.textContent = 'No se pudo guardar ahora. Inténtalo de nuevo.'; } finally {
+      actState.busy = false;
+      if (lastModel?.id === id) paintActs();
+    }
+  }
+
   function fill(model, read) {
     lastModel = model;
+    void loadActs(model);
     parts.backLabel.textContent = model.backLabel;
     parts.pos.textContent = model.position;
     parts.eyebrow.textContent = model.eyebrow;

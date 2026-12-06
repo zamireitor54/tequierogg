@@ -34,4 +34,6 @@ cajón `recuerdos`. Ninguna copia de seguridad de datos reales se ha hecho desde
 ## Copia limpia del código
 
 `npm run package:source` → `dist/ZAMGE-codigo-<fecha>.zip` (sin historial, dependencias, claves, datos, `private/`, grabaciones ni salidas).
-Incluye textos históricos y fotos de `img/` (con `--sin-fotos`, sin las fotos). No es un respaldo de los recuerdos.
+Lista explícita de lo que entra (`tools/package-source.mjs`). Incluye los textos históricos; nunca fotografías personales (`img/*.jpg`,
+`img/home/`) ni documentos personales (`originales/documentos/`). Aborta ante un posible secreto. Al crear una copia nueva retira las
+anteriores de `dist/`: solo queda la última. No es un respaldo de los recuerdos.

@@ -577,6 +577,20 @@
   .gw[data-layout="sheet"] :is(.gw__edit, .gw__place-link) { min-width: 44px; }
   .gw[data-layout="sheet"] .gw__top.has-acts { margin-top: 0; }
 
+  /* Arrastre de la hoja (viewer-sheet-drag.js): mientras el dedo la mueve es una capa absoluta con TODO su contenido y solo cambia su `transform`;
+   * el escenario conserva su alto (el visor fija la 2.ª fila de .gw__body) y la foto no se mueve. Al soltar vuelve la maquetación normal. */
+  .gw[data-layout="sheet"].is-sheet-drag .gw__body { position: relative; }
+  .gw[data-layout="sheet"].is-sheet-drag .gw__story {
+    position: absolute;
+    inset-inline: var(--zg-safe-left) var(--zg-safe-right);
+    bottom: 0;
+    margin-inline: auto;
+    touch-action: none;
+    contain: layout paint;
+  }
+  .gw[data-layout="sheet"][data-drag-from="compact"].is-sheet-drag .gw__thumbs { display: flex; }   /* las miniaturas siguen donde estaban hasta soltar */
+  .gw[data-layout="sheet"].is-sheet-drag .gw__nav { opacity: 0; }
+
   /* Botón explícito de expandir / contraer */
   .gw[data-layout="sheet"] .gw__toggle {
     display: inline-flex;

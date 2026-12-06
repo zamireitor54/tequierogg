@@ -356,8 +356,8 @@ try {
     const stayedPressed = await stays('puntero');
     await pg.cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 300, y: 300, button: 'left', clickCount: 1 });
     t('con el puntero pulsado la foto no cambia', stayedPressed);
-    // 5) hoja de «Sorpréndeme»
-    await pg.eval("document.querySelector('.home-surprise').click()"); await pg.waitFor("document.querySelector('dialog.zg-sheet[open]')", 15000); await pg.sleep(400);
+    // 5) hoja de «Un recuerdo contigo ♡»
+    await pg.eval("document.querySelector('.home-recuerdo').click()"); await pg.waitFor("document.querySelector('dialog.zg-sheet[open]')", 15000); await pg.sleep(400);
     t('con una hoja (emergente) abierta la foto no cambia', await stays('hoja'));
     await pg.press('Escape', { code: 'Escape', vk: 27 }); await pg.sleep(600);
     // 6) la cola y las demás rotaciones siguen sanas: tras aplazar no se consumió nada fuera de turno

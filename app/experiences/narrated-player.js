@@ -13,6 +13,7 @@
 // · «Reducir movimiento»: sin flotación ni apertura animada, sin aparición palabra a palabra, sin fundidos ni desplazamiento suave.
 // · Al cerrar (o salir de la ruta) se pausa y se libera la voz (se quita `src`), se cancelan bucle y temporizadores, se guarda el avance y el foco vuelve.
 import { h, prefersReducedMotion, announce } from '../utils/dom.js';
+import { createCoverage } from './coverage.js';
 import { DEFAULT_PHOTO_EVERY_MS, activeIndexAt, compositionAt, createNarrationClock, narrationEnd, resumePoint, wordsShownAt } from './narration.js';
 import { svgIcon } from './player.js';
 import { experiencesStyles } from './styles.js';
@@ -80,6 +81,11 @@ export async function openNarratedExperience(def, { onOpened = () => {}, onClose
   let lastSaved = -1e9;
   let pendingSeek = null;
   let lastPos = 0;                // última posición buena: un corte de red nunca pisa dónde iba
+  // Lo ESCUCHADO de verdad (tramos de 5 s, entre visitas): solo cuentan pasos cortos hacia delante mientras suena. Saltar o adelantar hasta
+  // el final no marca nada, así que «la escuchó completa» nunca se afirma por haber llegado al final de un salto (app/experiences/coverage.js).
+  const cover = createCoverage(initial.coverage);
+  let heardFrom = null;
+  const heardNow = () => Math.round(cover.heardMs(clock?.duration || Infinity));
   let resizeTimer = 0;
   let menu = null;
   let main = null;
@@ -131,12 +137,12 @@ export async function openNarratedExperience(def, { onOpened = () => {}, onClose
     if (completed && pos >= finaleAt - 1000) return;                 // ya quedó como completada: no vuelve a «a medias»
     if (!force && Math.abs(pos - lastSaved) < SAVE_EVERY_MS) return;
     lastSaved = pos;
-    try { onProgress({ positionMs: pos, durationMs: clock.duration, seed }); } catch { /* el registro nunca rompe la lectura */ }
+    try { onProgress({ positionMs: pos, durationMs: clock.duration, seed, heardMs: heardNow(), coverage: cover.encode() }); } catch { /* el registro nunca rompe la lectura */ }
   }
   function complete() {
     if (completed) return;
     completed = true;
-    try { onComplete(); } catch { /* el registro nunca rompe la lectura */ }
+    try { onComplete({ heardMs: heardNow(), durationMs: clock?.duration || 0, coverage: cover.encode() }); } catch { /* el registro nunca rompe la lectura */ }
   }
 
   /* ── Pintado según la posición ────────────────────────────────────────────────────────────── */
@@ -172,6 +178,8 @@ export async function openNarratedExperience(def, { onOpened = () => {}, onClose
     if (!finished) paintLetter(ms);
     if (!silent) paintScene(ms);
     if (clock.playing) {
+      if (heardFrom !== null && ms > heardFrom && ms - heardFrom <= 2500) cover.add(heardFrom, ms);
+      heardFrom = ms;
       save();
       if (def.finale && !finaleShown && ms >= finaleAt) showFinale();
     }
@@ -182,6 +190,7 @@ export async function openNarratedExperience(def, { onOpened = () => {}, onClose
     transport.setPlaying(on, { finished, position: clock?.position || 0, voice: voiceReal && !voiceLost });
     music?.sync(clock?.position || 0, on && !silent);
     dialog.dataset.playing = on ? 'true' : 'false';
+    if (!on) heardFrom = null;
     if (on) void wake.on(); else { wake.off(); save(true); }
   }
   function onEnd() {
@@ -268,6 +277,7 @@ export async function openNarratedExperience(def, { onOpened = () => {}, onClose
     if (!clock) return;
     const to = Math.max(0, Math.min(Math.round(ms), clock.duration));
     moved = true;
+    heardFrom = null;
     if (finished && to < clock.duration - 200) { finished = false; letter.showDone(false); letter.reset(); paintPlaying(clock.playing); }
     if (to < finaleAt - 1500) finaleShown = false;
     if (voiceReal && voice && voice.audio.readyState < 1) pendingSeek = to;

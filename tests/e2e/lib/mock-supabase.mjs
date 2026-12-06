@@ -897,6 +897,8 @@ export function createMockSupabase(opts = {}) {
       else if (p === '/rest/v1/albums') res = albumsPlugin ? albumsPlugin.rest(rec, user) : albumsMissingResponse();
       else if (/^\/rest\/v1\/letter(s|_chapters|_photos|_favorites|_reads|_participants)$/.test(p)) res = lettersPlugin ? lettersPlugin.rest(rec, p.slice('/rest/v1/'.length), user) : lettersMissingResponse(p);
       else if (p === '/rest/v1/notes') res = rest(rec, 'notes', user);
+      // Tablas y funciones que una prueba simula por su cuenta (p. ej. el rincón): opts.rest(rec, user, nombre) → { status, body } | null.
+      else if (typeof opts.rest === 'function' && p.startsWith('/rest/v1/') && (res = opts.rest(rec, user, p.slice('/rest/v1/'.length)))) res = json(res.status ?? 200, res.body ?? null, res.headers);
       else res = json(200, []);
     } catch (e) {
       res = pgError(400, 'PGRST100', String(e.message || e));

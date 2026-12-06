@@ -330,11 +330,19 @@
   .wd-row__chev { flex: none; width: 16px; height: 16px; color: var(--zg-muted); }
   .wd .wd-row__chev { width: 16px; height: 16px; }
 
+  /* Cuatro filas (rincón, notificaciones, cuenta, configuración): 2 × 2 en tableta y una sola fila desde 1200 px. */
   @media (min-width: 768px) {
     .wd-space { margin-top: var(--zg-sp-8); }
-    .wd-space__list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .wd-row + .wd-row { border-top: 0; border-left: var(--zg-line); }
+    .wd-space__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wd-row + .wd-row { border-top: 0; }
+    .wd-row:nth-child(2n) { border-left: var(--zg-line); }
+    .wd-row:nth-child(n + 3) { border-top: var(--zg-line); }
     .wd-row { padding-inline: var(--zg-sp-5); }
+  }
+  @media (min-width: 1200px) {
+    .wd-space__list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .wd-row:nth-child(n + 3) { border-top: 0; }
+    .wd-row + .wd-row { border-left: var(--zg-line); }
   }
 }
 
@@ -358,20 +366,30 @@
     flex-direction: column;
     align-items: center;
     gap: var(--zg-sp-4);
-    padding: 28px var(--zg-sp-4) var(--zg-sp-6);
+    padding: 24px var(--zg-sp-4) var(--zg-sp-5);
+    border: 1px solid color-mix(in srgb, var(--zg-pink) 22%, transparent);
     border-radius: var(--zg-r-panel);
-    background: var(--zg-rose);
+    background: linear-gradient(165deg, var(--zg-rose) 0%, color-mix(in srgb, var(--zg-lavender-soft) 70%, var(--zg-rose)) 100%);
     text-align: center;
   }
+  /* Adorno: un corazón entre dos hilos finos */
+  .wt-orn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; }
+  .wt-orn::before, .wt-orn::after { content: ""; width: min(72px, 22%); height: 1px; background: linear-gradient(to right, transparent, color-mix(in srgb, var(--zg-pink) 70%, transparent)); }
+  .wt-orn::after { transform: scaleX(-1); }
   .wt-hero .wt-hero__heart { width: 22px; height: 22px; color: var(--zg-pink); fill: currentColor; }
   .wt-headline { font-size: clamp(1.0625rem, 0.95rem + 0.6vw, 1.375rem); font-style: italic; font-weight: 500; line-height: 1.3; color: var(--zg-purple-deep); }
-  .wt-big { justify-content: center; margin-top: 0; }
-  .wt-big .wd-n b { font-size: clamp(3rem, 1.6rem + 6.4vw, 5.75rem); }
-  .wt-big .wd-n i { font-size: clamp(1.125rem, 0.95rem + 0.8vw, 1.625rem); }
-  .wt-big .wd-sep { font-size: clamp(1rem, 0.9rem + 0.6vw, 1.5rem); }
+  /* Cifras en columnas: el número grande y su unidad debajo, con un hilo fino entre una y otra. El texto de los separadores («y», «,») sigue
+     en el DOM (font-size 0) para que el lector de pantalla diga «10 meses y 21 días» igual que en Inicio. */
+  .wt-big { flex-wrap: nowrap; align-items: stretch; justify-content: center; gap: 0 clamp(14px, 5vw, 32px); margin-top: 0; }
+  .wt-big .wd-n { flex-direction: column; align-items: center; gap: 4px; }
+  .wt-big .wd-n b { font-size: clamp(3rem, 1.6rem + 6.4vw, 5.75rem); line-height: 1; }
+  .wt-big .wd-n i { font-size: clamp(1.0625rem, 0.95rem + 0.8vw, 1.5rem); line-height: 1.1; }
+  .wt-big .wd-sep { align-self: stretch; flex: none; width: 1px; margin: 6px 0 2px; font-size: 0; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--zg-pink) 60%, transparent) 30%, color-mix(in srgb, var(--zg-pink) 60%, transparent) 70%, transparent); }
+  .wt-big .wd-sep--comma { margin-left: 0; }
 
   .wt-clock { display: flex; align-items: center; justify-content: center; gap: var(--zg-sp-2); width: 100%; margin-top: var(--zg-sp-2); }
   .wt-tile {
+    contain: layout paint;     /* el segundero cambia cada segundo: solo se vuelve a pintar su celda */
     display: flex;
     flex: 1 1 0;
     flex-direction: column;
@@ -388,6 +406,7 @@
   .wt-tile__l { font-size: var(--zg-fs-xs); color: var(--zg-muted-strong); }
   .wt-clock__sep { font-family: var(--zg-font-display); font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem); line-height: 1; color: var(--zg-pink); }
   .wt-totals { font-size: var(--zg-fs-small); line-height: 1.4; color: var(--zg-muted-strong); font-variant-numeric: lining-nums; }
+  .wt-dedic { margin: -4px 0 0; font-family: var(--zg-font-script); font-size: 1.75rem; line-height: 1; color: color-mix(in srgb, var(--zg-purple-deep) 78%, var(--zg-ink)); }
 
   /* Bloques: próximos aniversarios y fotos */
   .wt-block { margin-top: var(--zg-sp-8); }
