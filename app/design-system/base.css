@@ -1,0 +1,71 @@
+/* ZAMGE 2.0 · Reset, base y tipografía
+ * Las reglas sobre elementos HTML (h1, p, a, button…) se limitan a `.zg-native`
+ * para no pisar los módulos antiguos montados en vistas "legacy".
+ */
+@layer reset {
+  :where(.zg-native, .zg-native *, .zg-native *::before, .zg-native *::after) {
+    box-sizing: border-box;
+  }
+  :where(.zg-native) :where(h1, h2, h3, h4, p, figure, blockquote, dl, dd, ul, ol) { margin: 0; }
+  :where(.zg-native) :where(ul, ol) { padding: 0; list-style: none; }
+  :where(.zg-native) :where(img, svg, picture, video, canvas) { display: block; max-width: 100%; }
+  :where(.zg-native) :where(button, input, select, textarea) { font: inherit; color: inherit; }
+  :where(.zg-native) button { padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  :where(.zg-native) a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    background: var(--zg-bg);
+    scroll-padding-top: calc(var(--zg-header-h) + var(--zg-safe-top) + 12px);
+  }
+
+  body {
+    margin: 0;
+    background: var(--zg-bg);
+    color: var(--zg-ink);
+    font-family: var(--zg-font-ui);
+    font-size: var(--zg-fs-body);
+    font-weight: 400;
+    line-height: 1.5;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :where(.zg-native) :where(h1, h2, h3, h4) {
+    font-family: var(--zg-font-display);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.005em;
+    color: var(--zg-ink);
+    text-wrap: balance;
+  }
+  :where(.zg-native) p { text-wrap: pretty; }
+
+  :focus-visible {
+    outline: 2px solid var(--zg-purple);
+    outline-offset: 2px;
+  }
+
+  ::selection { background: var(--zg-lavender); color: var(--zg-purple-deep); }
+
+  /* Enlace para saltar la navegación */
+  .zg-skip {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: var(--zg-z-toast);
+    padding: 10px 14px;
+    border-radius: var(--zg-r-control);
+    background: var(--zg-purple-deep);
+    color: var(--zg-white);
+    font-size: var(--zg-fs-small);
+    transform: translateY(-200%);
+  }
+  .zg-skip:focus { transform: none; }
+}

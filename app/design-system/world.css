@@ -1,0 +1,432 @@
+/* GENERADO por tools/build-css.mjs — NO editar a mano.
+ * Fuentes (en este orden): world/01-base.css, world/02-illustrations.css, world/03-cards.css, world/04-space.css, world/05-time.css.
+ * Edita los archivos fuente y ejecuta: node tools/build-css.mjs */
+
+/* ── world/01-base.css ───────────────────────────────────────── */
+/* Nuestro pequeño mundo (Más) · base: cabecera de página y cuadrícula Bento.
+ * Prefijo wd-. Todo en @layer views; los colores salen de tokens.css. Solo layout y superficies; las tarjetas están en 03-cards.css.
+ *   · < 360         una columna
+ *   · 360–1199      tiempo (ancho completo) → lugares (ancho completo) → cuadernos | experiencias (dos columnas)
+ *   · ≥ 1200        Bento de 12 columnas: lugares (6 × 2 filas) · tiempo (6) · cuadernos (3) · experiencias (3)
+ * El ancho lo decide la variante `wide` de la vista (zg-container): aquí no se fija ningún ancho. */
+@layer views {
+  .wd {
+    --wd-gap: var(--zg-home-gap);
+    --wd-pad: 16px;
+    --wd-r: var(--zg-r-hero);
+    padding-block: var(--zg-sp-2) var(--zg-sp-6);
+  }
+  .wd [hidden] { display: none; }
+  .wd .zg-icon { width: 20px; height: 20px; }
+
+  /* ── Cabecera ──────────────────────────────────── */
+  .wd-head { display: grid; gap: 10px; padding-block: var(--zg-sp-3) var(--zg-sp-4); }
+  .wd-title {
+    font-size: clamp(2rem, 1.35rem + 3vw, 3.5rem);
+    font-weight: 600;
+    line-height: 1.04;
+    letter-spacing: -0.016em;
+    text-wrap: balance;
+  }
+  .wd-title em { font-style: italic; font-weight: 500; color: var(--zg-purple); }
+  .wd-sub { max-width: 46ch; font-size: var(--zg-fs-body); line-height: 1.5; color: var(--zg-muted-strong); }
+
+  /* ── Bento ─────────────────────────────────────── */
+  .wd-bento {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "time time" "places places" "books gifts";
+    gap: var(--wd-gap);
+  }
+  .wd-bento > * { min-width: 0; }
+  .wd-card--time { grid-area: time; }
+  .wd-card--places { grid-area: places; }
+  .wd-card--books { grid-area: books; }
+  .wd-card--gifts { grid-area: gifts; }
+  @media (max-width: 359px) {
+    .wd-bento { grid-template-columns: minmax(0, 1fr); grid-template-areas: "time" "places" "books" "gifts"; }
+  }
+
+  @media (min-width: 768px) {
+    .wd { --wd-pad: 20px; }
+    .wd-head { padding-block: var(--zg-sp-5) var(--zg-sp-5); }
+  }
+  @media (min-width: 1024px) {
+    .wd { padding-block: var(--zg-sp-3) var(--zg-sp-8); }
+    .wd-head { padding-block: var(--zg-sp-6) var(--zg-sp-6); }
+  }
+  @media (min-width: 1200px) {
+    .wd { --wd-pad: 24px; }
+    .wd-bento {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-rows: minmax(250px, auto) minmax(300px, auto);
+      grid-template-areas:
+        "places places places places places places time time time time time time"
+        "places places places places places places books books books gifts gifts gifts";
+    }
+  }
+}
+
+/* ── world/02-illustrations.css ───────────────────────────────────────── */
+/* Nuestro pequeño mundo · ilustraciones (SVG en línea, estáticas): los colores salen de los tokens de la paleta. */
+@layer views {
+  .wd-art { display: block; width: 100%; height: 100%; }
+
+  /* Mapa ligero (sin teselas ni Leaflet) */
+  .wd-map__land { fill: var(--zg-lavender-soft); }
+  .wd-map__park { fill: color-mix(in srgb, var(--zg-pink) 20%, var(--zg-white)); }
+  .wd-map__water { fill: color-mix(in srgb, var(--zg-purple) 14%, var(--zg-white)); }
+  .wd-map__blocks path { fill: none; stroke: color-mix(in srgb, var(--zg-purple) 9%, var(--zg-white)); stroke-width: 2; }
+  .wd-map__roads path { fill: none; stroke: var(--zg-white); stroke-width: 9; stroke-linecap: round; }
+  .wd-map__route { fill: none; stroke: var(--zg-purple); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0.1 8; }
+  .wd-map__pin { fill: var(--zg-purple); stroke: var(--zg-white); stroke-width: 2.5; stroke-linejoin: round; }
+  .wd-map__pin--soft { fill: var(--zg-pink); }
+  .wd-map__heart { fill: var(--zg-white); }
+  .wd-map__dot { fill: var(--zg-pink); opacity: 0.8; }
+
+  /* Tres cuadernos: General (lavanda), Geral (rosa), Zamir (morado profundo) */
+  .wd-art--books, .wd-art--gifts { width: auto; height: 100%; max-width: 100%; }
+  .wd-nb--gen { --nb-cover: var(--zg-lavender); --nb-spine: var(--zg-purple); --nb-line: var(--zg-purple); --nb-ribbon: var(--zg-pink); }
+  .wd-nb--ger { --nb-cover: var(--zg-rose); --nb-spine: var(--zg-pink); --nb-line: color-mix(in srgb, var(--zg-pink) 80%, var(--zg-purple-deep)); --nb-ribbon: var(--zg-purple); }
+  .wd-nb--zam { --nb-cover: var(--zg-purple-deep); --nb-spine: var(--zg-ink); --nb-line: var(--zg-lavender); --nb-ribbon: var(--zg-pink); }
+  .wd-nb__cover { fill: var(--nb-cover); stroke: color-mix(in srgb, var(--zg-ink) 10%, transparent); stroke-width: 1; }
+  .wd-nb__spine { fill: var(--nb-spine); }
+  .wd-nb__ribbon { fill: var(--nb-ribbon); }
+  .wd-nb__motif { fill: none; stroke: var(--nb-line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .wd-nb--ger .wd-nb__motif ellipse { fill: color-mix(in srgb, var(--zg-pink) 24%, var(--zg-rose)); }
+  .wd-nb__shadow, .wd-gift__shadow { fill: var(--zg-ink); opacity: 0.07; }
+
+  /* Regalo, pastelito y destellos (sobre el morado de la tarjeta: tonos claros) */
+  .wd-gift__box { fill: var(--zg-lavender); }
+  .wd-gift__lid { fill: var(--zg-white); }
+  .wd-gift__band { fill: var(--zg-pink); }
+  .wd-gift__bow { fill: var(--zg-pink); stroke: var(--zg-purple-deep); stroke-width: 1.5; stroke-linejoin: round; }
+  .wd-cake__base { fill: var(--zg-rose); }
+  .wd-cake__icing { fill: var(--zg-white); }
+  .wd-cake__candle { fill: var(--zg-lavender); }
+  .wd-cake__flame { fill: var(--zg-pink); }
+  .wd-gift__spark { fill: var(--zg-white); }
+  .wd-gift__spark--soft { fill: var(--zg-pink); }
+  .wd-gift__dot { fill: var(--zg-lavender); opacity: 0.8; }
+}
+
+/* ── world/03-cards.css ───────────────────────────────────────── */
+/* Nuestro pequeño mundo · tarjetas del Bento. Cada tarjeta entera es un enlace; la «acción» es la pista visual de adónde lleva. */
+@layer views {
+  .wd-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: clip;
+    border: var(--zg-line);
+    border-radius: var(--wd-r);
+    background: var(--zg-white);
+    color: var(--zg-ink);
+    transition: border-color var(--zg-dur-fast) var(--zg-ease), box-shadow var(--zg-dur-fast) var(--zg-ease), background-color var(--zg-dur-fast) var(--zg-ease), transform var(--zg-dur-fast) var(--zg-ease);
+  }
+  .wd-card:active { transform: scale(0.992); }
+  .wd-card:focus-visible { outline-offset: 3px; }
+  @media (hover: hover) {
+    .wd-card:hover { border-color: color-mix(in srgb, var(--zg-purple) 30%, var(--zg-border)); box-shadow: var(--zg-shadow-1); }
+  }
+
+  .wd-card__body { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: var(--wd-pad); }
+  .wd-card__title { font-size: clamp(1.1875rem, 1.05rem + 0.6vw, 1.625rem); line-height: 1.15; letter-spacing: -0.008em; }
+  .wd-card__text { max-width: 44ch; font-size: var(--zg-fs-small); line-height: 1.5; color: var(--zg-muted-strong); }
+  .wd-card__eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--zg-font-ui);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    color: var(--zg-purple);
+  }
+
+  /* Acción: texto + círculo con flecha (el círculo sigue a la última palabra aunque el texto ocupe dos líneas) */
+  .wd-action { display: block; margin-top: 6px; font-size: 0.8125rem; font-weight: 500; line-height: 1.3; color: var(--zg-purple-deep); }
+  .wd-action__chip {
+    display: inline-grid;
+    place-items: center;
+    vertical-align: middle;
+    width: 28px;
+    height: 28px;
+    margin: -6px 0 -6px 8px;
+    border-radius: 50%;
+    background: var(--zg-lavender);
+    color: var(--zg-purple-deep);
+    transition: background-color var(--zg-dur-fast) var(--zg-ease), color var(--zg-dur-fast) var(--zg-ease), transform var(--zg-dur-fast) var(--zg-ease);
+  }
+  .wd-action__chip .zg-icon { width: 16px; height: 16px; }
+  .wd-card:hover .wd-action__chip { background: var(--zg-purple); color: var(--zg-white); transform: translateX(2px); }
+
+  /* ── Nuestros lugares: mapa dibujado + cuerpo ─────────────────────────────── */
+  .wd-places__map { position: relative; flex: 1 1 auto; min-height: 124px; background: var(--zg-lavender-soft); overflow: clip; }
+  .wd-places__map .wd-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .wd-card--places .wd-card__body { border-top: var(--zg-line); }
+
+  /* ── Nuestro tiempo juntos: tipografía editorial sobre rosa suave ─────────── */
+  .wd-card--time { justify-content: center; gap: 4px; padding: var(--wd-pad); border-color: transparent; background: var(--zg-rose); }
+  @media (hover: hover) {
+    .wd-card--time:hover { border-color: transparent; background: color-mix(in srgb, var(--zg-pink) 14%, var(--zg-rose)); box-shadow: none; }
+  }
+  .wd-card--time .wd-card__eyebrow { color: var(--zg-purple-deep); }
+  .wd-time__heart { width: 14px; height: 14px; color: var(--zg-pink); fill: currentColor; }
+  .wd-card--time .zg-icon.wd-time__heart { width: 14px; height: 14px; }
+  .wd-time__value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.3em; margin-top: 8px; font-family: var(--zg-font-display); line-height: 1.04; color: var(--zg-ink); }
+  .wd-n { display: inline-flex; align-items: baseline; gap: 0.26em; white-space: nowrap; }
+  .wd-n b { font-size: clamp(2.5rem, 1.8rem + 3.4vw, 5rem); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: lining-nums; }
+  .wd-n i { font-size: clamp(1.0625rem, 0.9rem + 0.75vw, 1.75rem); font-style: italic; font-weight: 500; color: var(--zg-purple); }
+  .wd-sep { font-size: clamp(0.9375rem, 0.85rem + 0.5vw, 1.375rem); font-style: italic; color: var(--zg-muted-strong); white-space: pre; }
+  .wd-sep--comma { margin-left: -0.3em; }
+  .wd-time__soon { font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem); font-style: italic; color: var(--zg-purple-deep); }
+  .wd-time__since { margin-top: 10px; font-size: 0.8125rem; line-height: 1.4; color: var(--zg-muted-strong); }
+  .wd-time__next { font-size: 0.8125rem; font-weight: 500; line-height: 1.4; color: var(--zg-purple-deep); }
+  .wd-time__next:empty { display: none; }
+
+  /* Anillo del ciclo (del mesversario anterior al próximo): solo tableta y escritorio, decorativo */
+  .wd-ring { display: none; position: relative; width: 120px; height: 120px; place-items: center; }
+  .wd-ring__svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .wd-ring__track { fill: none; stroke: var(--zg-white); stroke-width: 9; }
+  .wd-ring__bar { fill: none; stroke: var(--zg-purple); stroke-width: 9; stroke-linecap: round; }
+  .wd-ring__txt { position: relative; display: grid; justify-items: center; line-height: 1; }
+  .wd-ring__txt b { font-family: var(--zg-font-display); font-size: 2.5rem; font-weight: 600; font-variant-numeric: lining-nums; color: var(--zg-ink); }
+  .wd-ring__txt span { margin-top: 3px; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--zg-purple-deep); }
+  .wd-card--time .wd-action { margin-top: 12px; }
+  .wd-card--time .wd-action__chip { background: var(--zg-white); }
+  .wd-card--time:hover .wd-action__chip { background: var(--zg-purple); }
+
+  /* ── Tarjetas verticales pequeñas: ilustración arriba, texto debajo ──────── */
+  .wd-card--stack .wd-card__art { display: grid; place-items: center; flex: 1 1 auto; min-height: 96px; padding: var(--wd-pad) var(--wd-pad) 0; }
+  .wd-card--stack .wd-card__body { padding-top: 12px; }
+  .wd-card--stack .wd-art { height: 100%; max-height: 170px; }
+  /* En las tarjetas pequeñas de móvil la acción es un pie: texto a la izquierda (puede ocupar dos líneas) y el círculo siempre a la derecha */
+  @media (max-width: 599px) {
+    .wd-card--stack .wd-action { display: flex; align-items: center; justify-content: space-between; gap: 10px; align-self: stretch; }
+    .wd-card--stack .wd-action__chip { flex: none; margin: 0; }
+  }
+
+  .wd-card--books { border-color: transparent; background: var(--zg-lavender-soft); }
+  @media (hover: hover) {
+    .wd-card--books:hover { border-color: transparent; background: color-mix(in srgb, var(--zg-purple) 7%, var(--zg-lavender-soft)); box-shadow: none; }
+  }
+  .wd-card--books .wd-action__chip { background: var(--zg-white); }
+  .wd-card--books:hover .wd-action__chip { background: var(--zg-purple); }
+
+  .wd-card--gifts { border-color: transparent; background: var(--zg-purple); color: var(--zg-white); }
+  @media (hover: hover) {
+    .wd-card--gifts:hover { border-color: transparent; background: var(--zg-purple-deep); box-shadow: none; }
+  }
+  .wd-card--gifts .wd-card__title { color: var(--zg-white); }
+  .wd-card--gifts .wd-card__text { color: color-mix(in srgb, var(--zg-white) 90%, var(--zg-purple)); }
+  .wd-card--gifts .wd-action { color: var(--zg-white); }
+  .wd-card--gifts .wd-action__chip { background: var(--zg-white); color: var(--zg-purple-deep); }
+  .wd-card--gifts:hover .wd-action__chip { background: var(--zg-lavender); color: var(--zg-purple-deep); }
+  .wd-card--gifts:focus-visible { outline-color: var(--zg-purple-deep); }
+
+  /* ── Tableta (768–1199): el mapa se pone al lado del texto ────────────────── */
+  @media (min-width: 768px) and (max-width: 1199px) {
+    .wd-card--places { flex-direction: row; }
+    .wd-card--places .wd-places__map { flex: 1.35 1 0; min-height: 240px; }
+    .wd-card--places .wd-card__body { flex: 1 1 0; justify-content: center; gap: 8px; border-top: 0; border-left: var(--zg-line); padding: var(--zg-sp-6); }
+    .wd-card--stack .wd-card__art { min-height: 130px; }
+  }
+
+  /* Tableta y escritorio: el tiempo gana su anillo a la derecha */
+  @media (min-width: 768px) {
+    .wd-card--time {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "eyebrow ring" "value ring" "since ring" "next ring" "action ring";
+      align-content: center;
+      column-gap: var(--zg-sp-6);
+    }
+    .wd-card--time .wd-card__eyebrow { grid-area: eyebrow; }
+    .wd-card--time .wd-time__value { grid-area: value; }
+    .wd-card--time .wd-time__since { grid-area: since; }
+    .wd-card--time .wd-time__next { grid-area: next; }
+    .wd-card--time .wd-action { grid-area: action; justify-self: start; }
+    .wd-ring { grid-area: ring; display: grid; align-self: center; }
+  }
+
+  /* ── Escritorio (≥ 1200): Bento de 12 columnas ───────────────────────────── */
+  @media (min-width: 1200px) {
+    .wd-places__map { min-height: 300px; }
+    .wd-card--places .wd-card__body { padding: 20px 24px 24px; gap: 8px; }
+    .wd-card--places .wd-card__title { font-size: clamp(1.5rem, 1.1rem + 0.8vw, 2rem); }
+    .wd-card--places .wd-card__text { font-size: 0.9375rem; }
+    .wd-card--time { padding: 24px 28px; }
+    .wd-card--time .wd-card__eyebrow { font-size: 0.75rem; }
+    .wd-time__since, .wd-time__next { font-size: 0.875rem; }
+    .wd-ring { width: 150px; height: 150px; }
+    .wd-ring__txt b { font-size: 3rem; }
+    .wd-card--stack .wd-card__art { min-height: 130px; padding-top: 22px; }
+    .wd-card--stack .wd-art { max-height: 190px; }
+    .wd-card--stack .wd-card__body { padding-top: 14px; }
+    .wd-card--stack .wd-card__title { font-size: clamp(1.25rem, 1rem + 0.7vw, 1.625rem); }
+  }
+}
+
+/* ── world/04-space.css ───────────────────────────────────────── */
+/* Nuestro pequeño mundo · «Tu espacio»: sección compacta (notificaciones, cuenta, configuración), claramente más pequeña que las tarjetas. */
+@layer views {
+  .wd-space { margin-top: var(--zg-sp-6); }
+  .wd-space__title {
+    margin-bottom: var(--zg-sp-2);
+    font-family: var(--zg-font-ui);
+    font-size: var(--zg-fs-xs);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--zg-muted-strong);
+  }
+  .wd-space__list { display: grid; grid-template-columns: minmax(0, 1fr); overflow: clip; border: var(--zg-line); border-radius: var(--zg-r-card); background: var(--zg-white); }
+  .wd-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--zg-sp-3);
+    min-width: 0;
+    min-height: 64px;
+    padding: var(--zg-sp-2) var(--zg-sp-4);
+    color: var(--zg-ink);
+    transition: background-color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .wd-row + .wd-row { border-top: var(--zg-line); }
+  .wd-row:hover { background: var(--zg-bg); }
+  .wd-row:active { background: var(--zg-lavender); }
+  .wd-row:focus-visible { outline-offset: -3px; }
+  .wd-row__icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--zg-r-control);
+    background: var(--zg-lavender);
+    color: var(--zg-purple-deep);
+  }
+  .wd-row__icon--rose { background: var(--zg-rose); }
+  /* Sesión iniciada en este dispositivo: el mismo puntito morado que la cabecera */
+  .wd-row__icon[data-signed="true"]::after {
+    content: "";
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--zg-white);
+    border-radius: 50%;
+    background: var(--zg-purple);
+  }
+  .wd-row__text { flex: 1; min-width: 0; }
+  .wd-row__title { display: block; font-size: 0.9375rem; font-weight: 500; line-height: 1.3; }
+  .wd-row__sub { display: block; margin-top: 1px; font-size: 0.75rem; line-height: 1.35; color: var(--zg-muted-strong); }
+  .wd-row__chev { flex: none; width: 16px; height: 16px; color: var(--zg-muted); }
+  .wd .wd-row__chev { width: 16px; height: 16px; }
+
+  @media (min-width: 768px) {
+    .wd-space { margin-top: var(--zg-sp-8); }
+    .wd-space__list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .wd-row + .wd-row { border-top: 0; border-left: var(--zg-line); }
+    .wd-row { padding-inline: var(--zg-sp-5); }
+  }
+}
+
+/* ── world/05-time.css ───────────────────────────────────────── */
+/* Nuestro tiempo juntos (/tiempo) · composición editorial en una columna de lectura (variante `read`): tiempo total en grande, reloj en vivo,
+ * próximos aniversarios y, solo si existen, fotos de nuestras fechas especiales. Prefijo wt-. Las cifras reutilizan wd-n / wd-sep de las tarjetas. */
+@layer views {
+  .wt { padding-block: var(--zg-sp-3) var(--zg-sp-8); }
+  .wt [hidden] { display: none; }
+  .wt .zg-icon { width: 20px; height: 20px; }
+
+  .wt-head { display: flex; align-items: flex-start; gap: var(--zg-sp-2); padding-block: var(--zg-sp-2) var(--zg-sp-4); }
+  .wt-back { margin-top: 2px; margin-left: -8px; }
+  .wt-title { font-size: clamp(1.875rem, 1.3rem + 2.6vw, 2.875rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.014em; text-wrap: balance; }
+  .wt-title em { font-style: italic; font-weight: 500; color: var(--zg-purple); }
+  .wt-sub { margin-top: 4px; font-size: var(--zg-fs-small); line-height: 1.45; color: var(--zg-muted-strong); }
+
+  /* Panel principal: rosa suave, cifras de Playfair y el reloj en celdas blancas */
+  .wt-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--zg-sp-4);
+    padding: 28px var(--zg-sp-4) var(--zg-sp-6);
+    border-radius: var(--zg-r-panel);
+    background: var(--zg-rose);
+    text-align: center;
+  }
+  .wt-hero .wt-hero__heart { width: 22px; height: 22px; color: var(--zg-pink); fill: currentColor; }
+  .wt-headline { font-size: clamp(1.0625rem, 0.95rem + 0.6vw, 1.375rem); font-style: italic; font-weight: 500; line-height: 1.3; color: var(--zg-purple-deep); }
+  .wt-big { justify-content: center; margin-top: 0; }
+  .wt-big .wd-n b { font-size: clamp(3rem, 1.6rem + 6.4vw, 5.75rem); }
+  .wt-big .wd-n i { font-size: clamp(1.125rem, 0.95rem + 0.8vw, 1.625rem); }
+  .wt-big .wd-sep { font-size: clamp(1rem, 0.9rem + 0.6vw, 1.5rem); }
+
+  .wt-clock { display: flex; align-items: center; justify-content: center; gap: var(--zg-sp-2); width: 100%; margin-top: var(--zg-sp-2); }
+  .wt-tile {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    max-width: 156px;
+    padding: 12px var(--zg-sp-2) 10px;
+    border: var(--zg-line);
+    border-radius: var(--zg-r-card);
+    background: var(--zg-white);
+  }
+  .wt-tile__v { font-family: var(--zg-font-display); font-size: clamp(1.875rem, 1.3rem + 2.8vw, 3rem); font-weight: 600; line-height: 1.05; font-variant-numeric: lining-nums tabular-nums; color: var(--zg-ink); }
+  .wt-tile__l { font-size: var(--zg-fs-xs); color: var(--zg-muted-strong); }
+  .wt-clock__sep { font-family: var(--zg-font-display); font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem); line-height: 1; color: var(--zg-pink); }
+  .wt-totals { font-size: var(--zg-fs-small); line-height: 1.4; color: var(--zg-muted-strong); font-variant-numeric: lining-nums; }
+
+  /* Bloques: próximos aniversarios y fotos */
+  .wt-block { margin-top: var(--zg-sp-8); }
+  .wt-block__title { margin-bottom: var(--zg-sp-3); font-size: var(--zg-fs-section); line-height: 1.2; }
+
+  .wt-events { display: grid; gap: 10px; }
+  .wt-ev { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: var(--zg-line); border-radius: var(--zg-r-card); background: var(--zg-white); }
+  .wt-ev__date { display: grid; place-content: center; flex: none; gap: 3px; width: 56px; height: 56px; border-radius: 14px; background: var(--zg-lavender); color: var(--zg-purple-deep); text-align: center; line-height: 1; }
+  .wt-ev__date b { font-family: var(--zg-font-display); font-size: 1.5rem; font-weight: 600; font-variant-numeric: lining-nums; }
+  .wt-ev__date i { font-size: 0.6875rem; font-style: normal; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+  .wt-ev--annual .wt-ev__date { background: var(--zg-purple); color: var(--zg-white); }
+  .wt-ev__text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+  .wt-ev__text strong { font-family: var(--zg-font-display); font-size: 1.0625rem; font-weight: 600; line-height: 1.25; }
+  .wt-ev__text small { font-size: 0.75rem; line-height: 1.4; color: var(--zg-muted-strong); }
+  .wt-ev__when { flex: none; padding: 6px 12px; border-radius: 999px; background: var(--zg-lavender); font-size: 0.75rem; font-weight: 600; white-space: nowrap; color: var(--zg-purple-deep); }
+  .wt-ev--today { border-color: var(--zg-pink); background: color-mix(in srgb, var(--zg-rose) 55%, var(--zg-white)); }
+  .wt-ev--today .wt-ev__when { background: var(--zg-purple); color: var(--zg-white); }
+
+  .wt-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--zg-sp-3); }
+  .wt-photo { display: block; color: inherit; }
+  .wt-photo__frame { display: block; aspect-ratio: 1; overflow: hidden; border-radius: 14px; background: var(--zg-lavender); }
+  .wt-photo__frame img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transition: transform var(--zg-dur) var(--zg-ease); }
+  @media (hover: hover) { .wt-photo:hover .wt-photo__frame img { transform: scale(1.03); } }
+  .wt-photo__cap { display: flex; flex-direction: column; margin-top: 6px; }
+  .wt-photo__cap strong { font-size: 0.8125rem; font-weight: 500; line-height: 1.3; }
+  .wt-photo__cap small { font-size: 0.6875rem; color: var(--zg-muted-strong); }
+
+  /* Móvil estrecho: la etiqueta «En N días» baja bajo el texto en vez de comerle el ancho al título */
+  @media (max-width: 419px) {
+    .wt-ev { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; column-gap: 14px; row-gap: 8px; }
+    .wt-ev__date { grid-row: 1; }
+    .wt-ev__when { grid-column: 2; justify-self: start; }
+  }
+  @media (min-width: 640px) {
+    .wt-hero { padding: 36px var(--zg-sp-8) var(--zg-sp-8); gap: var(--zg-sp-5); }
+    .wt-photos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1024px) {
+    .wt { padding-block: var(--zg-sp-6) 56px; }
+    .wt-head { padding-bottom: var(--zg-sp-6); }
+  }
+}

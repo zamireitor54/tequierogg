@@ -1,0 +1,276 @@
+/* Recuerdos 2.0 — mosaico, tarjetas y exploración (álbumes, fechas, lugares).
+ * Todo dentro de @layer views, solo tokens (--zg-*), prefijo gg-. Ver docs/gallery-architecture.md §9. */
+@layer views {
+  /* ── Mosaico masonry (las posiciones las calcula grid.js; aquí solo medidas y aspecto) ─────── */
+  .gg-masonry {
+    --gg-gap: 8px;                   /* móvil: 6–8 px (horizontal y vertical) */
+    --gg-radius: 12px;                /* móvil: 12–14 px */
+    --gg-meta-h: 46px;                /* debe coincidir con META_H de grid.js */
+  }
+  .gg-masonry { position: relative; width: 100%; }
+  @media (min-width: 768px) { .gg-masonry { --gg-gap: 12px; --gg-radius: 14px; } }    /* escritorio: 12–14 px; radio 14–16 px */
+  @media (min-width: 1440px) { .gg-masonry { --gg-radius: 16px; } }
+  @media (min-width: 1920px) { .gg-masonry { --gg-gap: 14px; } }
+
+  .gg-card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    box-sizing: border-box;
+    color: var(--zg-ink);
+    border-radius: var(--gg-radius);
+    contain: layout style;
+    transition: opacity var(--zg-dur-slow) var(--zg-ease);
+  }
+  .gg-masonry.is-gentle .gg-card { transition: transform var(--zg-dur) var(--zg-ease), opacity var(--zg-dur-slow) var(--zg-ease); }
+  /* Aún no se conoce la proporción real de alguna foto anterior: la tarjeta espera oculta (sin saltos) y se revela ya colocada */
+  .gg-card.is-pending { visibility: hidden; opacity: 0; }
+  .gg-card:focus-visible { outline: 3px solid var(--zg-purple); outline-offset: 2px; }
+
+  .gg-card__media {
+    position: relative;
+    display: block;
+    height: var(--gg-mh, 240px);
+    border-radius: var(--gg-radius);
+    background: var(--zg-lavender);
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .gg-card__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;             /* la FOTO decide la forma de la tarjeta: se ve entera, sin recorte ni zoom (en los extremos limitados queda sobre el lavanda) */
+    opacity: 0;
+    transition: opacity var(--zg-dur-slow) var(--zg-ease);
+  }
+  .gg-card__img.is-loaded { opacity: 1; }
+  /* Borde interior de un píxel (define el contorno de las fotos muy claras) y aro suave al pasar el puntero */
+  .gg-card__media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgb(25 21 31 / 0.05);
+    pointer-events: none;
+  }
+  .gg-card__media::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 2px var(--zg-purple);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--zg-dur-fast) var(--zg-ease);
+  }
+  @media (hover: hover) { .gg-card:hover .gg-card__media::before { opacity: 0.85; } }
+  .gg-card:active .gg-card__media { opacity: 0.94; }
+
+  /* Foto no disponible: superficie lavanda con icono discreto; la información sigue accesible */
+  .gg-card__ph {
+    position: absolute;
+    inset: 0;
+    display: none;
+    place-items: center;
+    color: color-mix(in srgb, var(--zg-purple) 40%, var(--zg-lavender));
+  }
+  .gg-card__ph .zg-icon { width: 30px; height: 30px; }
+  .is-broken > .gg-card__media > .gg-card__ph,
+  .gg-cover.is-broken > .gg-card__ph { display: grid; }
+  .is-broken > .gg-card__media > .gg-card__img,
+  .gg-cover.is-broken > .gg-cover__img { display: none; }
+
+  /* Insignia de conjunto: icono + cantidad exacta del álbum (solo si es > 1) */
+  .gg-card__count,
+  .gg-count {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: rgb(25 21 31 / 0.56);
+    color: var(--zg-white);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .gg-card__count .zg-icon,
+  .gg-count .zg-icon { width: 12px; height: 12px; }
+
+  /* Información sobre la foto (vista limpia). Tres niveles según la ALTURA de la foto (grid.js: bandFor → data-band):
+   *  two  (≥ 220 px): lugar + fecha en dos líneas, franja con degradado solo abajo (≈ 15–22 % de la foto)
+   *  one  (≥ 150 px): una línea «Lugar · fecha» en franja baja
+   *  chip (≥ 56 px, bajas y panorámicas): insignia de una línea, solo el ancho del texto, rincón inferior izquierdo
+   * Contraste: texto blanco de 11 px sobre un velo de 64 % (franja) o 72 % (insignia) del negro suave de la marca, que sobre el peor
+   * fondo posible (blanco puro) da ≥ 4,5:1 (la prueba lo calcula con el degradado computado). Sin sombras de texto ni animaciones. */
+  .gg-masonry { --gg-scrim: rgb(25 21 31 / 0.64); --gg-scrim-chip: rgb(25 21 31 / 0.72); }
+  .gg-card__band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    display: grid;
+    gap: 0;
+    padding: 18px 9px 7px;
+    background: linear-gradient(to top, var(--gg-scrim) 0, var(--gg-scrim) calc(100% - 18px), rgb(25 21 31 / 0.2) calc(100% - 7px), rgb(25 21 31 / 0));
+    color: var(--zg-white);
+    pointer-events: none;
+  }
+  .gg-card__place,
+  .gg-card__date { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.6875rem; }
+  .gg-card__place { font-weight: 500; line-height: 14px; }
+  .gg-card__date { font-weight: 400; line-height: 14px; }
+  /* Una línea: «Lugar · fecha»; si falta espacio se acorta el lugar (la fecha, corta, se conserva entera) */
+  .gg-card[data-band="one"] .gg-card__band,
+  .gg-card[data-band="chip"] .gg-card__band { display: flex; align-items: baseline; min-width: 0; }
+  .gg-card[data-band="one"] .gg-card__band { padding: 14px 9px 6px; background: linear-gradient(to top, var(--gg-scrim) 0, var(--gg-scrim) calc(100% - 14px), rgb(25 21 31 / 0.2) calc(100% - 5px), rgb(25 21 31 / 0)); }
+  .gg-card[data-band="one"] .gg-card__place,
+  .gg-card[data-band="chip"] .gg-card__place { flex: 0 1 auto; min-width: 0; }
+  .gg-card[data-band="one"] .gg-card__date,
+  .gg-card[data-band="chip"] .gg-card__date { flex: 0 0 auto; }
+  .gg-card[data-band="one"] .gg-card__place + .gg-card__date::before,
+  .gg-card[data-band="chip"] .gg-card__place + .gg-card__date::before { content: "·"; margin: 0 5px; }
+  .gg-card[data-band="chip"] .gg-card__band {
+    left: 6px;
+    right: auto;
+    bottom: 6px;
+    box-sizing: border-box;
+    max-width: calc(100% - 12px);
+    height: 20px;
+    padding: 0 8px;
+    align-items: center;
+    border-radius: 999px;
+    background: var(--gg-scrim-chip);
+  }
+  .gg-card[data-band="chip"] .gg-card__place,
+  .gg-card[data-band="chip"] .gg-card__date { line-height: 20px; }
+  /* Columnas muy estrechas (móviles de 320 px): solo el lugar (o la fecha si no hay lugar) en las de una línea */
+  .gg-masonry[data-narrow] .gg-card[data-band="one"] .gg-card__place + .gg-card__date,
+  .gg-masonry[data-narrow] .gg-card[data-band="chip"] .gg-card__place + .gg-card__date { display: none; }
+  .gg-card[data-band="none"] .gg-card__band { display: none; }
+  .gg-masonry[data-density="detailed"] .gg-card__band { display: none; }
+
+  /* Vista detallada: nombre, lugar y fecha FUERA de la imagen (altura fija para que el mosaico sea calculable) */
+  .gg-card__meta { display: none; }
+  .gg-masonry[data-density="detailed"] .gg-card__meta {
+    display: grid;
+    align-content: start;
+    box-sizing: border-box;
+    height: var(--gg-meta-h);
+    padding: 8px 3px 0;
+  }
+  .gg-card__name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8125rem; font-weight: 500; line-height: 18px; color: var(--zg-ink); }
+  .gg-card__sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.6875rem; line-height: 16px; color: var(--zg-muted); }
+
+  /* Capa de esqueleto sobre el mosaico mientras ninguna foto ha revelado aún su proporción real (se desvanece al revelarse) */
+  .gg-gridwrap { position: relative; }
+  /* Relleno de carga por columna (grid.js): superficies estáticas bajo lo ya revelado, sin foto y sin brillos */
+  .gg-fill { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .gg-filler { position: absolute; top: 0; left: 0; display: block; border-radius: var(--gg-radius); background: var(--zg-lavender); opacity: 0.8; }
+  .gg-filler[hidden] { display: none; }
+
+  /* Esqueleto de carga: superficies estáticas de proporciones estables, sin brillos */
+  .gg-card--skeleton { pointer-events: none; }
+  .gg-card--skeleton .gg-card__media { background: var(--zg-lavender); }
+  .gg-skeleton { position: relative; }
+
+  /* Centinela de la carga progresiva */
+  .gg-sentinel { position: absolute; left: 0; bottom: 0; width: 100%; height: 1px; visibility: hidden; pointer-events: none; }
+  .gg-sentinel--flow { position: static; }
+
+  /* ── Portadas (álbumes y lugares) ──────────────────────────────────────────────────────────── */
+  .gg-cover {
+    position: absolute;
+    inset: 0;
+    display: block;
+    border-radius: var(--gg-radius, 12px);
+    background: var(--zg-lavender);
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .gg-cover__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; opacity: 0; transition: opacity var(--zg-dur-slow) var(--zg-ease); }
+  .gg-cover__img.is-loaded { opacity: 1; }
+  .gg-cover::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(25 21 31 / 0.06); pointer-events: none; }
+
+  .gg-tiles {
+    --gg-radius: 12px;
+    display: grid;
+    gap: 22px 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (min-width: 480px) { .gg-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 14px; } }
+  @media (min-width: 768px) { .gg-tiles { gap: 28px 16px; } .gg-tiles--albums { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 1024px) { .gg-tiles--albums { grid-template-columns: repeat(5, minmax(0, 1fr)); } .gg-tiles--places { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 1440px) { .gg-tiles { --gg-radius: 14px; gap: 32px 20px; } .gg-tiles--albums { grid-template-columns: repeat(6, minmax(0, 1fr)); } .gg-tiles--places { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  @media (min-width: 1920px) { .gg-tiles--albums { grid-template-columns: repeat(7, minmax(0, 1fr)); } .gg-tiles--places { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+  /* Álbum: portada con dos hojas apiladas detrás (sutil, sin descargar más fotos) */
+  .gg-album { display: block; width: 100%; padding: 0; text-align: left; color: var(--zg-ink); border-radius: var(--gg-radius); }
+  .gg-album:focus-visible { outline: 3px solid var(--zg-purple); outline-offset: 4px; }
+  .gg-album__stack { position: relative; display: block; aspect-ratio: 4 / 5; margin: 8px 8px 0; }
+  .gg-album__sheet {
+    position: absolute;
+    inset: 0;
+    border: var(--zg-line);
+    border-radius: var(--gg-radius);
+    background: var(--zg-white);
+    transition: transform var(--zg-dur) var(--zg-ease);
+  }
+  .gg-album__sheet--back { transform: translate(-6px, -7px) rotate(-2.6deg); background: var(--zg-lavender-soft); }
+  .gg-album__sheet--mid { transform: translate(5px, -4px) rotate(2deg); }
+  @media (hover: hover) {
+    .gg-album:hover .gg-album__sheet--back { transform: translate(-9px, -9px) rotate(-3.6deg); }
+    .gg-album:hover .gg-album__sheet--mid { transform: translate(7px, -6px) rotate(3deg); }
+  }
+  .gg-album__name { display: block; margin: 12px 8px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--zg-font-display); font-size: 1rem; font-weight: 600; line-height: 1.25; }
+  .gg-album__sub { display: block; margin: 2px 8px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--zg-fs-xs); color: var(--zg-muted); }
+
+  /* Lugar: portada apaisada, nombre, cantidad y acciones (explorar / abrir en el mapa) */
+  .gg-place {
+    display: flex;
+    flex-direction: column;
+    border: var(--zg-line);
+    border-radius: 16px;
+    background: var(--zg-white);
+    overflow: hidden;
+  }
+  .gg-place__main { display: block; width: 100%; padding: 0; text-align: left; color: var(--zg-ink); }
+  .gg-place__main:focus-visible { outline: 3px solid var(--zg-purple); outline-offset: -3px; }
+  .gg-place__main .gg-cover { position: relative; inset: auto; aspect-ratio: 4 / 3; border-radius: 0; }
+  .gg-place__name { display: block; margin: 12px 14px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--zg-font-display); font-size: 1.0625rem; font-weight: 600; line-height: 1.25; }
+  .gg-place__sub { display: block; margin: 2px 14px 0; font-size: var(--zg-fs-xs); color: var(--zg-muted); }
+  .gg-place__actions { display: flex; align-items: center; gap: 4px; padding: 4px 8px 6px; }
+  .gg-place__act {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 8px;
+    border-radius: 10px;
+    color: var(--zg-purple);
+    font-size: var(--zg-fs-small);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .gg-place__act:hover { background: var(--zg-lavender-soft); color: var(--zg-purple-deep); }
+  .gg-place__act--map { margin-left: auto; }
+  /* Etiquetas largas o cortas según el ancho de la tarjeta (consulta de contenedor): «Explorar fotografías» / «Explorar», «Ver en nuestro mapa» / «Mapa» */
+  .gg-place { container-type: inline-size; container-name: gp; }
+  .gg-place__short { display: inline; }
+  .gg-place__long { display: none; }
+  @container gp (min-width: 236px) { .gg-place__act--map .gg-place__short { display: none; } .gg-place__act--map .gg-place__long { display: inline; } }
+  @container gp (min-width: 336px) { .gg-place__act--explore .gg-place__short { display: none; } .gg-place__act--explore .gg-place__long { display: inline; } }
+  .gg-place__act .gv-ico .zg-icon { width: 16px; height: 16px; }
+}

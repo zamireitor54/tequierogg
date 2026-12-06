@@ -1,0 +1,471 @@
+/* Recuerdos 2.0 — mapa del visor (Misión 03.1). Ver docs/gallery-architecture.md, sección «Mapa del visor».
+ *
+ * Dos piezas (las crea app/gallery/viewer-map.js; este CSS solo reacciona a sus clases y a data-state):
+ *   .gw__loc-*  bloque dentro del panel de historia: «Aquí estuvimos juntos» + mapa real pequeño, o la tarjeta lavanda sin ubicación.
+ *   .gm-*       mapa a pantalla completa en modo CONSULTA (<dialog> nativo), con el marcador morado de corazón (.gm-pin).
+ * Todo dentro de @layer views salvo el último bloque (reglas de Leaflet, ver su comentario). Sin !important. */
+@layer views {
+  /* ── Bloque dentro del panel ─────────────────────────────────────────────────────────────── */
+  .gw__loc {
+    /* La separación con la sección anterior (12–16 px) la pone el anfitrión (la Vista: margen de .gw__loc-slot); --gw-loc-gap la añade si hace falta. */
+    margin-top: var(--gw-loc-gap, 0px);
+    min-width: 0;
+    color: var(--zg-ink);
+    font-family: var(--zg-font-ui);
+    /* Contenedor de consulta: el ancho REAL del panel (no el de la ventana) decide si los botones llevan la etiqueta corta. */
+    container: gwloc / inline-size;
+  }
+  .gw__loc-title {
+    margin: 0 0 10px;
+    font-family: var(--zg-font-display);
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.005em;
+    color: var(--zg-ink);
+  }
+
+  /* Marco del mapa: radio 12, alto fijo (el contenido nunca salta al cargar), recorta teselas y controles. */
+  .gw__loc-frame {
+    position: relative;
+    height: 170px;
+    overflow: hidden;
+    border: var(--zg-line);
+    border-radius: 12px;
+    background: var(--zg-lavender);
+    isolation: isolate;
+    contain: layout paint;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Táctil: modo exploración (un dedo arrastra el mapa): aro morado sutil + botón «Listo». */
+  .gw__loc-frame[data-explore] { outline: 2px solid var(--zg-purple); outline-offset: -2px; }
+  .gw__loc-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 0; /* contexto de apilamiento propio: los paneles de Leaflet (z-index 400) no deben tapar «Ampliar mapa» ni la atribución */
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--zg-dur) var(--zg-ease), visibility 0s linear var(--zg-dur);
+  }
+  .gw__loc-frame[data-state="ready"] .gw__loc-canvas { opacity: 1; visibility: visible; transition-delay: 0s; }
+
+  /* Superficie mientras no hay mapa (sin cargar, en ráfaga o liberado): lavanda estática con el icono de lugar. */
+  .gw__loc-skel {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 8px;
+    color: var(--zg-purple);
+    transition: opacity var(--zg-dur) var(--zg-ease), visibility 0s linear var(--zg-dur);
+  }
+  .gw__loc-skel .zg-icon { width: 30px; height: 30px; opacity: 0.55; }
+  .gw__loc-skel-text { font-size: 12px; line-height: 1.3; color: var(--zg-muted-strong); }
+  .gw__loc-frame:not([data-state="loading"]) .gw__loc-skel-text { visibility: hidden; }
+  .gw__loc-frame[data-state="ready"] .gw__loc-skel,
+  .gw__loc-frame[data-state="error"] .gw__loc-skel { opacity: 0; visibility: hidden; }
+
+  /* Acción para ampliar (objetivo de 44 px) y atribución cartográfica (siempre visible). */
+  .gw__loc-expand {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 14px 0 12px;
+    border: var(--zg-line);
+    border-radius: var(--zg-r-control);
+    background: color-mix(in srgb, var(--zg-white) 94%, transparent);
+    color: var(--zg-purple-deep);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    transition: background-color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .gw__loc-expand:hover { background: var(--zg-white); }
+  .gw__loc-expand .zg-icon { width: 16px; height: 16px; }
+  @media (pointer: coarse) { .gw__loc-expand { min-height: 44px; } }
+  .gw__loc-frame[data-state="error"] .gw__loc-expand { display: none; }
+
+  /* «Volver al punto del recuerdo» (arriba a la izquierda, solo con el mapa movido o con otro zoom) y «Listo» (salir de la exploración táctil). */
+  .gw__loc-recenter,
+  .gw__loc-exit {
+    position: absolute;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    border: var(--zg-line);
+    border-radius: var(--zg-r-control);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    transition: background-color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .gw__loc-recenter {
+    top: 8px;
+    left: 8px;
+    width: 40px;
+    background: color-mix(in srgb, var(--zg-white) 94%, transparent);
+    color: var(--zg-purple-deep);
+  }
+  .gw__loc-recenter:hover { background: var(--zg-white); }
+  .gw__loc-recenter .zg-icon { width: 20px; height: 20px; }
+  .gw__loc-exit {
+    right: 60px;
+    bottom: 8px;
+    padding: 0 14px 0 12px;
+    border-color: var(--zg-purple);
+    background: var(--zg-purple);
+    color: var(--zg-white);
+  }
+  .gw__loc-exit .zg-icon { width: 16px; height: 16px; }
+  .gw__loc-recenter[hidden],
+  .gw__loc-exit[hidden],
+  .gw__loc-hint[hidden] { display: none; }
+  @media (pointer: coarse) { .gw__loc-recenter, .gw__loc-exit { min-height: 44px; } .gw__loc-recenter { width: 44px; } }
+
+  /* Pista de la primera vez (táctil): una línea o dos, sin tapar el marcador ni los botones. */
+  .gw__loc-hint {
+    position: absolute;
+    z-index: 4;
+    left: 12px;
+    right: 60px;
+    bottom: 26px;
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--zg-ink) 88%, transparent);
+    color: var(--zg-white);
+    font-size: 12.5px;
+    line-height: 1.35;
+    text-align: center;
+    pointer-events: none;
+  }
+  .gw__loc-attr,
+  .gm__attr {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    z-index: 3;
+    padding: 3px 8px 3px 7px;
+    border-top-right-radius: 8px;
+    background: color-mix(in srgb, var(--zg-white) 82%, transparent);
+    color: var(--zg-muted-strong);
+    font-size: 11px;
+    line-height: 1.3;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .gw__loc-attr:hover,
+  .gm__attr:hover { color: var(--zg-purple-deep); }
+
+  /* Estado de error (Leaflet o teselas): discreto, dentro del mismo bloque; la foto y los botones siguen ahí. */
+  .gw__loc-err {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 8px;
+    padding: 14px 18px;
+    background: var(--zg-lavender);
+    text-align: center;
+  }
+  .gw__loc-err > .zg-icon { width: 24px; height: 24px; color: var(--zg-muted-strong); }
+  .gw__loc-err-text { margin: 0; max-width: 30ch; font-size: 12.5px; line-height: 1.4; color: var(--zg-muted-strong); }
+  .gw__loc-retry { min-height: 44px; }
+
+  /* Nombre del lugar (solo texto, una línea bajo el mapa; si es largo, parte en 2). El enlace «Ver recuerdos de este lugar» lo pone la Vista. */
+  .gw__loc-place {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--zg-muted-strong);
+  }
+  .gw__loc-place[hidden] { display: none; }
+  .gw__loc-place .zg-icon { width: 16px; height: 16px; margin-top: 2px; flex: none; color: var(--zg-purple); }
+  .gw__loc-place span { min-width: 0; overflow-wrap: anywhere; }
+
+  /* Una sola fila bajo el mapa: «Ver en nuestro mapa» ≈55 % + «Editar ubicación» ≈45 %, 8 px entre ambos.
+   * El primero nunca baja de lo que mide su texto (max-content): con 335–390 px de bloque el reparto sube a ≈57/43 antes que acortar la etiqueta. */
+  .gw__loc-actions {
+    display: grid;
+    grid-template-columns: minmax(max-content, 55fr) minmax(0, 45fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .gw__loc-actions[data-n="1"] { grid-template-columns: minmax(0, 1fr); }
+  .gw__loc-act {
+    min-width: 0;
+    min-height: 40px;
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+  .gw__loc-act > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .gw__loc-lbl-short { display: none; }
+  .gw__loc-add { min-height: 40px; }
+  @media (pointer: coarse) { .gw__loc-act, .gw__loc-add { min-height: 44px; } }
+  /* Según el ancho REAL del bloque (medidas de los textos a 13 px: «Ver en nuestro mapa» con icono ≈190 px, «Editar ubicación» ≈132 px sin icono / ≈158 con él):
+   *   ≥ 361 px  etiquetas completas con sus iconos
+   *   335–360   etiqueta completa y «Editar ubicación» sin su icono
+   *   ≤ 334     «Ver mapa» + «Editar ubicación» sin icono
+   * El nombre accesible del primero es siempre el completo (aria-label). */
+  @container gwloc (max-width: 360px) {
+    .gw__loc-actions:not([data-n="1"]) .gw__loc-act--edit .zg-icon { display: none; }
+  }
+  @container gwloc (max-width: 334px) {
+    .gw__loc-actions:not([data-n="1"]) .gw__loc-lbl { display: none; }
+    .gw__loc-actions:not([data-n="1"]) .gw__loc-lbl-short { display: inline; }
+    /* El botón «Ampliar mapa» pasa a solo icono: con el texto tapaba la punta del marcador (el marcador va en el centro del mapa). */
+    .gw__loc-expand { width: 40px; padding: 0; justify-content: center; }
+    .gw__loc-expand > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    @media (pointer: coarse) { .gw__loc-expand { width: 44px; } }
+  }
+  @container gwloc (max-width: 300px) {
+    .gw__loc-act { padding-inline: 8px; font-size: 12.5px; }
+    .gw__loc-act > span { white-space: normal; line-height: 1.15; text-align: center; }
+  }
+
+  /* Tarjeta sin ubicación: compacta, lavanda, icono lineal. */
+  .gw__loc-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px;
+    border-radius: 16px;
+    background: var(--zg-lavender);
+  }
+  .gw__loc-card-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--zg-white);
+    color: var(--zg-purple);
+  }
+  .gw__loc-card-icon .zg-icon { width: 20px; height: 20px; }
+  .gw__loc-card-title {
+    margin: 0;
+    font-family: var(--zg-font-display);
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--zg-ink);
+  }
+  .gw__loc-card-text { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--zg-muted-strong); }
+  .gw__loc-add { grid-column: 1 / -1; }
+
+  /* ── Marcador morado con corazón blanco (mapa pequeño y ampliado) ───────────────────────── */
+  .gm-pin { border: 0; background: none; }
+  .gm-pin__svg { display: block; width: 44px; height: 44px; overflow: visible; }
+  .gm-pin__body { fill: var(--zg-purple); stroke: var(--zg-white); stroke-width: 1.2; stroke-linejoin: round; }
+  .gm-pin__heart { fill: var(--zg-white); stroke: none; }
+  .gm-pin__shadow { fill: color-mix(in srgb, var(--zg-ink) 26%, transparent); }
+
+  /* ── Mapa ampliado: pantalla completa, MODO CONSULTA ─────────────────────────────────────── */
+  .gm {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--zg-white);
+    color: var(--zg-ink);
+    font-family: var(--zg-font-ui);
+    overflow: hidden;
+    overscroll-behavior: contain;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .gm[open] { display: flex; flex-direction: column; animation: gm-in var(--zg-dur-fast) var(--zg-ease) both; }
+  .gm::backdrop { background: var(--zg-white); }
+  .gm:focus { outline: none; }
+  @keyframes gm-in { from { opacity: 0; } to { opacity: 1; } }
+
+  .gm__bar {
+    flex: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: max(10px, var(--zg-safe-top)) max(16px, var(--zg-safe-right)) 12px max(16px, var(--zg-safe-left));
+    border-bottom: var(--zg-line);
+    background: var(--zg-white);
+  }
+  .gm__back {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-left: -6px;
+    padding: 0 14px 0 10px;
+    border-radius: var(--zg-r-control);
+    color: var(--zg-purple-deep);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1;
+    transition: background-color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .gm__back:hover { background: var(--zg-lavender); }
+  .gm__back .zg-icon { width: 20px; height: 20px; }
+  .gm__heading { min-width: 0; }
+  .gm__kicker {
+    display: inline-flex;
+    margin: 0 0 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--zg-lavender);
+    color: var(--zg-purple-deep);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+  .gm__title {
+    margin: 0;
+    font-family: var(--zg-font-display);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .gm__hint { margin: 2px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--zg-muted-strong); }
+  @media (min-width: 720px) {
+    .gm__bar { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 20px; padding-inline: max(24px, var(--zg-safe-left)) max(24px, var(--zg-safe-right)); }
+    .gm__title { font-size: 24px; }
+  }
+
+  .gm__map {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    background: var(--zg-lavender);
+    isolation: isolate;
+  }
+  /* z-index: 0 aísla los paneles de Leaflet (z-index 400/1000): sin esto tapan el botón de ampliar y la atribución una vez termina el fundido. */
+  .gm__canvas { position: absolute; inset: 0; z-index: 0; }
+  .gm__status {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 10px;
+    padding: 20px;
+    background: var(--zg-lavender);
+    color: var(--zg-purple);
+    text-align: center;
+    transition: opacity var(--zg-dur) var(--zg-ease), visibility 0s linear var(--zg-dur);
+  }
+  .gm__status > .zg-icon { width: 30px; height: 30px; opacity: 0.55; }
+  .gm__status-text { margin: 0; max-width: 32ch; font-size: 13px; line-height: 1.45; color: var(--zg-muted-strong); }
+  .gm__status[data-state="ready"] { opacity: 0; visibility: hidden; pointer-events: none; }
+  .gm__status[data-state="error"] { z-index: 5; }
+  .gm__retry { min-height: 44px; }
+  .gm__recenter {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: var(--zg-line);
+    border-radius: var(--zg-r-control);
+    background: var(--zg-white);
+    color: var(--zg-purple-deep);
+    box-shadow: var(--zg-shadow-1);
+  }
+  .gm__recenter:hover { background: var(--zg-lavender); }
+  .gm__recenter .zg-icon { width: 22px; height: 22px; }
+  .gm__recenter[hidden] { display: none; }
+
+  .gm__foot {
+    flex: none;
+    display: flex;
+    justify-content: center;
+    padding: 12px max(16px, var(--zg-safe-right)) max(12px, var(--zg-safe-bottom)) max(16px, var(--zg-safe-left));
+    border-top: var(--zg-line);
+    background: var(--zg-white);
+  }
+  .gm__go { width: 100%; min-height: 48px; font-size: 14px; }
+  @media (min-width: 720px) { .gm__go { width: auto; min-width: 260px; } }
+
+  /* Con la barra de URL visible en un móvil apaisado el mapa necesita todo el alto posible. */
+  @media (max-height: 520px) {
+    .gm__bar { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 16px; padding-block: max(6px, var(--zg-safe-top)) 6px; }
+    .gm__hint { display: none; }
+    .gm__title { font-size: 19px; }
+    .gm__foot { padding-block: 8px max(8px, var(--zg-safe-bottom)); }
+  }
+
+  /* Movimiento reducido: solo cambios de estado, sin transiciones ni entradas animadas. */
+  @media (prefers-reduced-motion: reduce) {
+    .gw__loc-canvas, .gw__loc-skel, .gm__status, .gw__loc-expand, .gm__back { transition: none; }
+    .gm[open] { animation: none; }
+  }
+  html[data-motion="reduce"] .gw__loc-canvas,
+  html[data-motion="reduce"] .gw__loc-skel,
+  html[data-motion="reduce"] .gw__loc-recenter,
+  html[data-motion="reduce"] .gw__loc-exit,
+  html[data-motion="reduce"] .gm__status { transition: none; }
+  html[data-motion="reduce"] .gm[open] { animation: none; }
+}
+
+/* Reglas de Leaflet — FUERA de @layer a propósito.
+ * leaflet.css se carga desde la CDN sin capa y sus reglas (fondo gris, controles de 26–30 px, tipografía) ganarían a cualquier regla de
+ * @layer views, sea cual sea su especificidad. Estas se escriben sin capa y con una clase más que las de Leaflet (sin !important). */
+.gw__loc .gw__loc-canvas.leaflet-container,
+.gm .gm__canvas.leaflet-container { background: transparent; font-family: var(--zg-font-ui); outline: none; }
+/* Mapa pequeño en reposo (sin arrastre con un dedo): el dedo sigue desplazando el panel en vertical. Leaflet pone `touch-action: none` en
+ * cuanto activa el arrastre (modo exploración): esa regla suya sí se respeta. */
+.gw__loc .gw__loc-canvas.leaflet-container:not(.leaflet-touch-drag) { touch-action: pan-y; }
+.gm .gm__canvas.leaflet-container:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: -2px; }
+/* Controles de zoom (mapa ampliado y mapa pequeño): 40 px con puntero fino y 44 px con el dedo. */
+.gm .gm__map .leaflet-control-zoom { margin: 0 12px 12px 0; border: var(--zg-line); border-radius: 12px; box-shadow: var(--zg-shadow-1); overflow: hidden; }
+.gw__loc .gw__loc-canvas .leaflet-control-zoom { margin: 0 8px 8px 0; border: var(--zg-line); border-radius: 12px; box-shadow: none; overflow: hidden; }
+.gm .gm__map .leaflet-bar a,
+.gw__loc .gw__loc-canvas .leaflet-bar a {
+  width: 40px;
+  height: 40px;
+  line-height: 38px;
+  border-radius: 0;
+  background: var(--zg-white);
+  color: var(--zg-purple-deep);
+  font-family: var(--zg-font-ui);
+  font-size: 20px;
+  font-weight: 500;
+}
+.gm .gm__map .leaflet-bar a:hover,
+.gw__loc .gw__loc-canvas .leaflet-bar a:hover { background: var(--zg-lavender); }
+.gm .gm__map .leaflet-bar a.leaflet-disabled,
+.gw__loc .gw__loc-canvas .leaflet-bar a.leaflet-disabled { background: var(--zg-bg); color: var(--zg-muted); }
+.gm .gm__map .leaflet-bar a:focus-visible,
+.gw__loc .gw__loc-canvas .leaflet-bar a:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: -2px; }
+@media (pointer: coarse) {
+  .gm .gm__map .leaflet-bar a,
+  .gw__loc .gw__loc-canvas .leaflet-bar a { width: 44px; height: 44px; line-height: 42px; font-size: 22px; }
+}

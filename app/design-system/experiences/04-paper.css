@@ -1,0 +1,85 @@
+/* Experiencias especiales — la carta (papel cálido, texto progresivo), fotografías, voz y acciones. */
+@layer views {
+  .ex-paper {
+    box-sizing: border-box;
+    inline-size: min(100%, 640px);
+    padding: clamp(26px, 5vw, 52px) clamp(22px, 5vw, 50px);
+    border-radius: var(--zg-r-card);
+    background: var(--ex-paper);
+    color: var(--zg-ink);
+    box-shadow: var(--zg-shadow-2);
+    animation: ex-rise 560ms var(--zg-ease) both;
+  }
+  .ex-paper:focus { outline: none; }
+  .ex-greeting { margin: 0 0 18px; font-family: var(--zg-font-display); font-style: italic; font-size: clamp(1.375rem, 1.1rem + 1vw, 1.75rem); line-height: 1.25; color: var(--zg-purple-deep); }
+  .ex-body { font-family: var(--zg-font-display); font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem); line-height: 1.8; overflow-wrap: anywhere; }
+  .ex-para { margin: 0 0 1.1em; }
+  .ex-w { opacity: 0.1; transition: opacity 520ms var(--zg-ease); }
+  .ex-w.is-in { opacity: 1; }
+  .ex-signature { margin: 18px 0 0; font-family: var(--zg-font-script); font-size: 1.875rem; line-height: 1.1; color: var(--zg-purple); }
+
+  .ex-rest { display: grid; gap: 22px; margin-top: 28px; animation: ex-fade var(--zg-dur-slow) var(--zg-ease) both; }
+  .ex-photos { display: grid; gap: 16px; }
+  .ex-photo { margin: 0; }
+  .ex-photo__img { display: block; inline-size: 100%; block-size: auto; border-radius: var(--zg-r-photo); background: var(--zg-lavender); }
+  .ex-photo__cap { margin-top: 8px; font-size: var(--zg-fs-small); color: var(--zg-muted-strong); text-align: center; }
+
+  .ex-voice { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--zg-r-card); background: var(--zg-lavender-soft); border: 1px solid var(--zg-border); }
+  .ex-voice--empty { background: transparent; border-style: dashed; }
+  .ex-voice__btn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 56px;
+    block-size: 56px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--zg-purple);
+    color: var(--zg-white);
+    cursor: pointer;
+  }
+  .ex-voice__btn:hover { background: var(--zg-purple-deep); }
+  .ex-voice__btn.is-off { background: var(--zg-lavender); color: var(--zg-muted-strong); cursor: default; }
+  .ex-voice__text { min-inline-size: 0; }
+  .ex-voice__label { margin: 0; font-weight: 500; font-size: 0.9375rem; }
+  .ex-voice__sub { margin: 2px 0 0; font-size: var(--zg-fs-small); color: var(--zg-muted-strong); line-height: 1.45; }
+  .ex-voice__tr { margin-top: 6px; font-size: var(--zg-fs-small); color: var(--zg-muted-strong); }
+  .ex-voice__tr summary { cursor: pointer; min-block-size: 24px; }
+  .ex-voice__tr p { margin: 6px 0 0; line-height: 1.55; }
+
+  .ex-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 26px; }
+  .ex-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 1px solid transparent;
+    border-radius: var(--zg-r-control);
+    font: 500 14px/1 var(--zg-font-ui);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ex-btn .ex-i svg { inline-size: 18px; block-size: 18px; }
+  .ex-btn--primary { background: var(--zg-purple); color: var(--zg-white); }
+  .ex-btn--primary:hover { background: var(--zg-purple-deep); }
+  .ex-btn--ghost { background: var(--zg-white); color: var(--zg-purple-deep); border-color: var(--zg-border); }
+  .ex-btn--ghost:hover { background: var(--zg-lavender); }
+  .ex-paper .ex-stage :focus-visible, .ex-paper :focus-visible { outline-color: var(--zg-purple); }
+
+  @media (max-width: 480px) {
+    .ex-paper { padding: 28px 22px; }
+    .ex-actions .ex-btn { flex: 1 1 auto; }
+  }
+  @keyframes ex-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ex-stage[open], .ex-paper, .ex-rest { animation: none; }
+    .ex-w, .ex-envelope__card, .ex-envelope__flap, .ex-seal { transition: none; }
+    .ex-envelope:hover .ex-envelope__flap { transform: none; }
+  }
+  html[data-motion="reduce"] .ex-stage[open], html[data-motion="reduce"] .ex-paper, html[data-motion="reduce"] .ex-rest { animation: none; }
+  html[data-motion="reduce"] .ex-w, html[data-motion="reduce"] .ex-envelope__card, html[data-motion="reduce"] .ex-envelope__flap, html[data-motion="reduce"] .ex-seal { transition: none; }
+  html[data-motion="reduce"] .ex-envelope:hover .ex-envelope__flap { transform: none; }
+}

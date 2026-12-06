@@ -1,5 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "",
+  "redirects": [
+    { "source": "/data/(.*)", "destination": "/", "permanent": false }
+  ],
   "crons": [
     {
       "path": "/api/cron/send-daily",

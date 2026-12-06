@@ -1,0 +1,222 @@
+/* Nuestros lugares 2.0 · «Recorriendo nuestra historia»: etiqueta superior, tarjeta del recuerdo y marcador activo.
+ *   · Escritorio: tarjeta flotante abajo a la derecha DENTRO del mapa (320 px, márgenes de 14 px, blanca, radio 18, sombra muy suave).
+ *   · Móvil (< 900 px): el mismo contenido va dentro de la hoja inferior (sin tarjeta flotante sobre el mapa), con la foto a un lado.
+ * Solo tokens. Sin animaciones infinitas ni brillos exagerados: cada cambio de recuerdo es un desvanecimiento corto (JS) y el halo del marcador
+ * aparece una sola vez. Con movimiento reducido todo es instantáneo (--pl-dur: 0). */
+@layer views {
+  /* ── Etiqueta superior: «Recorriendo nuestra historia ♡» / «Exploración libre» ───────────────── */
+  .pl-tourbar {
+    position: absolute;
+    z-index: 3;
+    top: 12px;
+    left: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    max-width: calc(100% - 24px - 56px);
+    min-height: 36px;
+    padding: 4px 14px;
+    border: 1px solid var(--zg-border);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.94);
+    box-shadow: var(--zg-shadow-1);
+    color: var(--zg-purple-deep);
+    font-size: var(--zg-fs-small);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .pl-tourbar[hidden] { display: none; }
+  .pl-tourbar__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pl-tourbar .pl-tourbar__heart { flex: none; width: 14px; height: 14px; color: var(--zg-pink); fill: currentColor; }
+  .pl-tourbar .pl-tourbar__heart[hidden], .pl-tourbar__btn[hidden] { display: none; }
+  .pl-tourbar[data-mode="paused"] { padding-right: 5px; color: var(--zg-muted-strong); }
+  .pl-tourbar__btn {
+    flex: none;
+    min-height: 28px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--zg-purple);
+    color: var(--zg-white);
+    font-size: var(--zg-fs-xs);
+    font-weight: 600;
+    transition: background-color var(--pl-dur) var(--zg-ease);
+  }
+  .pl-tourbar__btn:hover { background: var(--zg-purple-deep); }
+  .pl-stage:not([data-map="ready"]) .pl-tourbar { display: none; }
+  /* Un aviso del mapa (error, teselas) baja debajo de la etiqueta en vez de taparla. */
+  .pl-stage[data-tour="playing"] .pl-note,
+  .pl-stage[data-tour="paused"] .pl-note { top: 56px; }
+
+  /* ── Tarjeta del recuerdo ─────────────────────── */
+  .pl-tour {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--zg-white);
+    border: var(--zg-line);
+    border-radius: 18px;
+    box-shadow: var(--zg-shadow-1);
+  }
+  .pl-tour[hidden] { display: none; }
+  .pl-stage > .pl-tour {
+    position: absolute;
+    z-index: 3;
+    right: 14px;
+    bottom: 14px;
+    width: min(320px, calc(100% - 28px));
+    max-height: calc(100% - 78px);
+  }
+
+  .pl-tour__main { display: grid; align-content: start; gap: 12px; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px 12px 6px; }
+  /* La foto es la protagonista y se ve ENTERA: el marco toma su proporción real y la imagen se ajusta dentro (nunca se recorta ni se deforma). */
+  .pl-tour__photo {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: var(--pl-ratio, 0.75);
+    max-height: clamp(100px, calc(var(--pl-work-h) - 350px), 220px);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--zg-lavender-soft);
+    color: var(--zg-purple);
+  }
+  .pl-tour__photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity calc(var(--pl-dur) * 2) var(--zg-ease); }
+  .pl-tour__photo img.is-loaded { opacity: 1; }
+  .pl-tour__photo.is-empty { aspect-ratio: 4 / 3; }
+
+  .pl-tour__text { display: grid; align-content: start; gap: 4px; min-width: 0; }
+  .pl-tour__name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-family: var(--zg-font-display);
+    font-size: 1.1875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--zg-ink);
+  }
+  .pl-tour__where { font-size: var(--zg-fs-xs); line-height: 1.4; color: var(--zg-muted-strong); }
+  /* El mensaje original, tal como se escribió (saltos de línea y emojis incluidos). Largo → extracto y «Leer completo». */
+  .pl-tour__msg {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    margin-top: 4px;
+    padding-left: 10px;
+    border-left: 2px solid var(--zg-pink);
+    font-size: var(--zg-fs-small);
+    line-height: 1.5;
+    white-space: pre-line;
+    color: var(--zg-ink);
+  }
+  .pl-tour__msg[hidden] { display: none; }
+  .pl-tour[data-open="true"] .pl-tour__msg { display: block; -webkit-line-clamp: unset; max-height: 34dvh; overflow: auto; overscroll-behavior: contain; }
+  .pl-tour__more {
+    justify-self: start;
+    min-height: 28px;
+    padding: 0 2px;
+    background: none;
+    color: var(--zg-purple-deep);
+    font-size: var(--zg-fs-xs);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .pl-tour__more[hidden] { display: none; }
+
+  /* ── Controles compactos ──────────────────────── */
+  .pl-tour__bar { display: flex; align-items: center; gap: 6px; flex: none; padding: 6px 12px 12px; }
+  .pl-tour__btn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--zg-lavender);
+    color: var(--zg-purple-deep);
+    transition: background-color var(--pl-dur) var(--zg-ease), color var(--pl-dur) var(--zg-ease), transform var(--pl-dur) var(--zg-ease);
+  }
+  .pl-tour__btn .zg-icon { width: 18px; height: 18px; }
+  .pl-tour__btn:hover:not(:disabled) { background: var(--zg-lavender-soft); }
+  .pl-tour__btn:active:not(:disabled) { transform: scale(0.96); }
+  .pl-tour__btn:disabled { opacity: 0.4; cursor: default; }
+  .pl-tour__btn[data-act="tour-toggle"] { background: var(--zg-purple); color: var(--zg-white); }
+  .pl-tour__btn[data-act="tour-toggle"]:hover { background: var(--zg-purple-deep); }
+  .pl-tour__open {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-left: auto;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--zg-lavender);
+    color: var(--zg-purple-deep);
+    font-size: var(--zg-fs-small);
+    font-weight: 600;
+    line-height: 1.1;
+    text-align: center;
+    text-decoration: none;
+    transition: background-color var(--pl-dur) var(--zg-ease);
+  }
+  .pl-tour__open:hover { background: var(--zg-lavender-soft); }
+  .pl-tour__open .zg-icon { width: 16px; height: 16px; flex: none; }
+  @media (pointer: coarse) { .pl-tour__btn { width: 44px; height: 44px; } .pl-tour__open { min-height: 44px; } }
+
+  /* ── Marcador del recuerdo en pantalla: halo suave, una sola vez (no hay animaciones infinitas) ── */
+  .pl-pin__halo {
+    position: absolute;
+    left: -3px;
+    top: -6px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--zg-pink) 30%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--zg-purple) 14%, transparent);
+    animation: pl-halo-in calc(var(--pl-dur) * 3) var(--zg-ease) both;
+  }
+  .pl-pin.is-active .pl-pin__svg { transform: scale(1.18); }
+  .pl-pin.is-active .pl-pin__body { fill: var(--zg-purple-deep); }
+  @keyframes pl-halo-in { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: none; } }
+
+  /* ── Móvil: el recuerdo vive dentro de la hoja inferior ─────────────────────────────────────── */
+  @media (max-width: 899.98px) {
+    .pl-sheet .pl-tour { flex: 1; border: 0; border-radius: 0; box-shadow: none; }
+    .pl-sheet .pl-tour__main {
+      grid-template-columns: 92px minmax(0, 1fr);
+      align-items: start;
+      flex: 1;
+      gap: 12px;
+      padding: 0 14px 4px;
+      touch-action: pan-y;
+    }
+    .pl-sheet[data-state="mid"] .pl-tour__main,
+    .pl-sheet[data-state="expanded"] .pl-tour__main { grid-template-columns: 132px minmax(0, 1fr); }
+    .pl-sheet .pl-tour__photo { max-height: 124px; }
+    .pl-sheet .pl-tour__name { font-size: 1.0625rem; -webkit-line-clamp: 1; }
+    .pl-sheet .pl-tour__msg { -webkit-line-clamp: 2; margin-top: 2px; }
+    /* Leyendo: el mensaje se desplaza dentro de su columna (toque natural) y «Leer menos» queda siempre a la vista debajo. */
+    .pl-sheet .pl-tour[data-open="true"] .pl-tour__main { grid-template-rows: minmax(0, 1fr); align-items: stretch; overflow: hidden; }
+    .pl-sheet .pl-tour[data-open="true"] .pl-tour__text { grid-template-rows: auto auto minmax(0, 1fr) auto; height: 100%; min-height: 0; }
+    .pl-sheet .pl-tour[data-open="true"] .pl-tour__msg { max-height: none; min-height: 0; overflow: auto; touch-action: pan-y; }
+    .pl-sheet .pl-tour__bar { padding: 4px 14px 10px; }
+    .pl-sheet[data-mode="tour"] .pl-sheet__handle { height: 26px; }
+    /* El recorrido ocupa la hoja compacta: en el estado intermedio el texto se lee completo. */
+    .pl-sheet[data-mode="tour"][data-state="compact"] .pl-tour__main { overflow: hidden; }
+  }
+  @media (max-width: 359.98px) {
+    .pl-tourbar { gap: 6px; max-width: calc(100% - 74px); padding-inline: 11px; font-size: 0.8125rem; }
+    .pl-tourbar[data-mode="paused"] { padding-right: 5px; }
+    .pl-tour__open-x { display: none; }
+    .pl-sheet .pl-tour__main { grid-template-columns: 80px minmax(0, 1fr); gap: 10px; padding-inline: 12px; }
+    .pl-tour__bar { gap: 4px; padding-inline: 12px; }
+  }
+}

@@ -1,34 +1,62 @@
-Te Quiero Ogg
-=================
+# ZAMGE
 
-Calendario y tarjeta personalizable para mi niña — mensajes, galería e imagen imprimible.
+Nuestro pequeño universo privado: la historia de una pareja en forma de sitio web (recuerdos con fotos, mapa de lugares, cartas diarias,
+cuadernos, tiempo juntos y sorpresas). No es un producto ni una red social.
 
-Este repositorio contiene una web estática (HTML/CSS/JS) con:
+HTML, CSS y JavaScript nativos (sin framework), Supabase para los datos y un backend pequeño de notificaciones en Vercel.
 
-- Un calendario con 365 mensajes personalizados.
-- Una galería de fotos que se puede ampliar y navegar.
-- Una sección para añadir una imagen de certificado full-bleed.
+## Puesta en marcha
 
-Archivos importantes:
+Requisitos: **Node 22.12 o superior**, git y Google Chrome (solo para pruebas de navegador y para regenerar imágenes).
 
-- `index.html` — la página principal.
-- `styles.css` — estilos.
-- `app.js` — lógica de la app (mensajes, calendario, galería).
-- `img/` — carpeta donde colocar tus imágenes (ej. `mini_nina.jpg`, `img 2.jpg`, `certificate.jpg`).
+```bash
+npm ci
+npm run check        # sintaxis, límites entre módulos, CSS, iconos, textos históricos, secretos y pruebas unitarias
+npm run dev          # vista previa local y segura en http://localhost:4173/
+```
 
-Cómo usar
+> No uses `python -m http.server` ni similares sobre esta carpeta: expondrían la grabación, los borradores y los datos privados.
+> `npm run dev` solo sirve la lista de archivos públicos y solo en este equipo. La aplicación lee el Supabase configurado en `app/config.js`.
 
-1. Coloca tus fotos dentro de la carpeta `img/`.
-2. Abre `index.html` localmente en el navegador para probar.
-3. Para publicar con GitHub Pages: ve a `Settings` → `Pages` del repo en GitHub y selecciona la rama `main` y la carpeta `/ (root)` como origen. La URL será aproximadamente:
+## Comandos
 
-    https://zamireitor54.github.io/tequierogg/
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` / `npm run dev:borradores` | Vista previa local (la segunda deja revisar los borradores del segundo año) |
+| `npm run dev:carta` | Vista previa local con la carta con voz (privada, fuera del proyecto): `/?previa=carta` |
+| `npm run check` | Comprobación general sin navegador |
+| `npm run test:unit` | Pruebas unitarias |
+| `npm run test:e2e` | Pruebas en Chrome con datos y red simulados (una a una; `-- home letters` para algunas; `-- --shots` capturas) |
+| `npm run verify:content` | Los 603 textos históricos siguen idénticos |
+| `npm run verify:chapter-two` | Revisión de los borradores del segundo año |
+| `npm run build` | CSS e iconos al día y sitio publicable en `dist/site/` (no publica nada) |
+| `npm run build:css` / `npm run build:site` | Solo una de las dos partes |
+| `npm run package:source` | ZIP limpio del código en `dist/` (`-- --sin-fotos`, `-- --dry-run`) |
+| `npm run clean:artifacts` | Borra salidas generadas de `.artifacts/` (solo carpetas creadas por las pruebas; nunca `keep/`) |
+| `npm start` | **Backend real** (usa `.env` y su cron envía notificaciones). Para probarlo sin envíos programados: `ZAMGE_LOCAL_CRON=0` |
 
-Consejos
+## Estructura
 
-- Si tus imágenes contienen espacios o caracteres no ASCII (por ejemplo `ñ`), funciona mejor renombrarlas a ASCII (`img_2.jpg`, `mini_nina.jpg`) para evitar problemas en algunos servidores.
-- Si querés que renombre automáticamente o que agregue botones de descarga/imprimir para el certificado, dime y lo agrego.
+```
+app/        la aplicación            content/   textos históricos (única copia)
+server/     backend                  img/       imágenes públicas
+tests/      pruebas                  tools/     herramientas de mantenimiento
+sql/        migraciones preparadas   docs/      documentación
+originales/ imágenes maestras        archive/   fuera de servicio (Universo…)
+```
 
-Licencia
+## Documentación
 
-Este proyecto es personal y fue creado con cariño. Evita subir fotos privadas a repositorios públicos.
+| | |
+|---|---|
+| [Arquitectura](docs/architecture.md) | módulos, límites, rutas, backend |
+| [Datos](docs/data.md) | dónde vive cada cosa y quién puede escribirla |
+| [Diseño](docs/design-system.md) | identidad visual, layout, componentes |
+| [Privacidad y seguridad](docs/security.md) | qué se publica y qué no |
+| [Pruebas](docs/testing.md) · [Rendimiento](docs/performance.md) | cómo verificar |
+| [Publicación](docs/publishing.md) · [Migraciones](sql/README.md) | preparadas, sin ejecutar |
+| [Recuperación](docs/recovery.md) · [Pendientes](docs/pendiente.md) | respaldos y lo que falta autorizar |
+| [Sorpresas](docs/experiencias-especiales.md) · [Voz privada](docs/audio-privado.md) · [Segundo año](docs/segundo-capitulo.md) | |
+| [Recuerdos](docs/gallery-architecture.md) · [Fotos](docs/photo-architecture.md) · [Lugares](docs/lugares.md) | contratos por módulo |
+
+Antes de cambiar nada, lee [CLAUDE.md](CLAUDE.md): reglas que protegen los recuerdos.

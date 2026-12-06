@@ -1,0 +1,103 @@
+/* Cartas 2.0 · vista de colección y calendario del primer capítulo.
+ * Escritorio (≥ 960 px): calendario a la izquierda, carta seleccionada a la derecha (el panel mide lo mismo que el calendario: la página no cambia
+ * de altura al elegir otra fecha, así no hay saltos). Móvil: calendario compacto; al elegir una fecha se abre el lector inmersivo. */
+@layer views {
+  /* ── Cabecera de una colección ───────────────────────────────────────── */
+  .lt-chead { display: grid; gap: var(--zg-sp-3); padding-block: var(--zg-sp-2) var(--zg-sp-5); }
+  .lt-chead__title { font-size: clamp(1.875rem, 1.3rem + 2.6vw, 3rem); line-height: 1.05; letter-spacing: -0.015em; font-variant-numeric: lining-nums; }
+  .lt-chead__title em { font-style: italic; font-weight: 500; color: var(--zg-purple); }
+  .lt-chead__desc { margin: var(--zg-sp-2) 0 0; max-width: 46ch; color: var(--zg-muted-strong); font-size: var(--zg-fs-body); }
+  .lt-chead__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zg-sp-2); margin-top: var(--zg-sp-3); }
+  @media (min-width: 900px) {
+    .lt-chead { grid-template-columns: minmax(0, 1fr) minmax(220px, 340px); align-items: end; gap: var(--zg-sp-8); padding-bottom: var(--zg-sp-6); }
+  }
+
+  /* Calendario | Lista */
+  .lt-tabs { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: var(--zg-lavender); }
+  .lt-tab { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 var(--zg-sp-4); border-radius: 999px; color: var(--zg-purple-deep); font-size: var(--zg-fs-small); font-weight: 500; transition: background-color var(--zg-dur-fast) var(--zg-ease); }
+  .lt-tab .zg-icon { width: 16px; height: 16px; }
+  .lt-tab[aria-selected="true"], .lt-tab[aria-pressed="true"] { background: var(--zg-white); color: var(--zg-purple-deep); font-weight: 600; box-shadow: 0 1px 2px rgb(25 21 31 / 0.08); }
+  @media (pointer: coarse) { .lt-tab { min-height: 44px; } }
+
+  /* ── Calendario + carta ──────────────────────────────────────────────── */
+  .lt-calwrap { display: grid; gap: var(--zg-sp-4); }
+  @media (min-width: 960px) { .lt-calwrap { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--zg-sp-6); align-items: stretch; } }
+
+  .lt-cal { padding: var(--zg-sp-4) var(--zg-sp-3) var(--zg-sp-3); border: var(--zg-line); border-radius: var(--lt-r); background: var(--zg-white); }
+  @media (min-width: 640px) { .lt-cal { padding: var(--zg-sp-6) var(--zg-sp-6) var(--zg-sp-5); } }
+  /* Teléfonos: el calendario ocupa todo el ancho para que cada día mida ≥ 44 px (a 320 px: (320 − 8) / 7 ≈ 44,6) */
+  @media (max-width: 479px) {
+    .lt-cal { margin-inline: calc(-1 * var(--zg-page-gutter)); padding-inline: 4px; border-radius: 0; border-inline: 0; }
+    .lt-cal__top, .lt-cal__nav, .lt-legend { padding-inline: calc(var(--zg-page-gutter) - 4px); }
+  }
+  .lt-cal__top { display: flex; align-items: center; justify-content: space-between; gap: var(--zg-sp-2); padding-inline: 4px; }
+  .lt-cal__title { font-size: clamp(1.375rem, 1.1rem + 1.2vw, 1.875rem); line-height: 1.1; letter-spacing: -0.01em; }
+  .lt-cal__nav { display: flex; align-items: center; justify-content: space-between; gap: var(--zg-sp-2); margin: var(--zg-sp-2) 0 var(--zg-sp-3); }
+  .lt-step { display: inline-flex; align-items: center; gap: 2px; }
+  .lt-step__label { min-width: 2.2em; text-align: center; font-size: var(--zg-fs-xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--zg-muted-strong); }
+  .lt-step .lt-iconbtn { width: 44px; height: 44px; border: 1px solid var(--zg-border); }
+  .lt-step .lt-iconbtn:hover { border-color: var(--lt-line-soft); }
+
+  .lt-grid { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+  .lt-grid th { padding: 4px 0 6px; font-size: var(--zg-fs-xs); font-weight: 600; color: var(--zg-muted); text-align: center; }
+  .lt-grid td { padding: 1px; height: 52px; text-align: center; vertical-align: middle; }
+  @media (min-width: 640px) { .lt-grid td { height: 62px; padding: 2px; } }
+  @media (max-width: 479px) { .lt-grid td { padding-inline: 0; } }
+  .lt-day {
+    --lt-day-fg: var(--zg-ink);
+    position: relative; display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; width: 100%; height: 100%; min-height: 44px;
+    padding: 6px 0 5px; border-radius: 14px; color: var(--lt-day-fg); font-size: 0.9375rem; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1;
+    transition: background-color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .lt-day:hover { background: var(--zg-lavender-soft); }
+  .lt-day:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: -2px; }
+  .lt-day__n { align-self: end; }
+  .lt-day__mark { display: grid; place-items: center; height: 12px; }
+  .lt-heart { width: 9px; height: 9px; fill: var(--zg-pink); stroke: none; }
+  /* Más de un contenido ese día (diario + carta del mes): un puntito discreto junto al corazón, sin cambiar el tamaño de la celda. */
+  .lt-day__more { position: absolute; right: 9px; bottom: 7px; width: 4px; height: 4px; border-radius: 50%; background: var(--zg-purple); opacity: 0.75; }
+  .lt-day.is-selected .lt-day__more { background: var(--zg-white); }
+  .lt-day__lock { width: 9px; height: 9px; color: var(--zg-muted); }
+  .lt-day--out { color: color-mix(in srgb, var(--zg-muted) 55%, var(--zg-white)); font-size: 0.875rem; font-weight: 400; display: grid; place-items: center; width: 100%; height: 100%; min-height: 44px; }
+  .lt-day.is-future { --lt-day-fg: var(--zg-muted); }
+  .lt-day.is-special { background: var(--zg-lavender); --lt-day-fg: var(--zg-purple-deep); font-weight: 600; }
+  .lt-day.is-special:hover { background: color-mix(in srgb, var(--zg-lavender) 70%, var(--zg-purple) 14%); }
+  .lt-day.is-today { box-shadow: inset 0 0 0 1.5px var(--zg-purple); color: var(--zg-purple-deep); font-weight: 600; }
+  .lt-day.is-selected, .lt-day.is-selected.is-today { background: var(--zg-purple); --lt-day-fg: var(--zg-white); color: var(--zg-white); box-shadow: none; font-weight: 600; } /* hoy + elegido: el número sigue siendo blanco (antes quedaba morado oscuro sobre morado) */
+  .lt-day.is-selected:hover { background: var(--zg-purple-deep); }
+  .lt-day.is-selected .lt-heart { fill: var(--zg-white); }
+
+  .lt-legend { display: flex; flex-wrap: wrap; gap: 6px var(--zg-sp-4); margin: var(--zg-sp-3) 4px 0; padding-top: var(--zg-sp-3); border-top: var(--zg-line); font-size: var(--zg-fs-xs); color: var(--zg-muted-strong); }
+  .lt-legend__item { display: inline-flex; align-items: center; gap: 6px; }
+  .lt-legend__swatch { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; }
+  .lt-legend__swatch--special { background: var(--zg-lavender); }
+  .lt-legend__swatch--today { box-shadow: inset 0 0 0 1.5px var(--zg-purple); }
+
+  /* ── Carta seleccionada ──────────────────────────────────────────────── */
+  .lt-panel { position: relative; min-width: 0; border: 1px solid var(--lt-paper-edge); border-radius: var(--lt-r); background: var(--lt-paper); }
+  .lt-panel__scroll { box-sizing: border-box; padding: var(--zg-sp-6) var(--zg-sp-5); overscroll-behavior: contain; }
+  .lt-panel[hidden] { display: none; }
+  @media (min-width: 960px) {
+    .lt-panel { min-height: 480px; }
+    .lt-panel__scroll { position: absolute; inset: 0; overflow-y: auto; padding: var(--zg-sp-8) var(--zg-sp-8) var(--zg-sp-8); border-radius: inherit; }
+    /* En escritorio el panel siempre se ve (también sin selección); en móvil solo aparece con un día sin carta */
+  }
+  .lt-panel__inner { display: grid; gap: var(--zg-sp-4); animation: lt-fade-in var(--zg-dur) var(--zg-ease) both; }
+  .lt-panel__row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--zg-sp-3); flex-wrap: wrap; }
+  .lt-panel__date { margin: 0; font-size: var(--zg-fs-small); font-weight: 500; color: var(--zg-muted-strong); }
+  .lt-panel__date::first-letter { text-transform: uppercase; }
+  .lt-panel__title { font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem); line-height: 1.08; letter-spacing: -0.012em; }
+  .lt-panel__sub { margin: 4px 0 0; font-size: var(--zg-fs-small); color: var(--zg-muted-strong); }
+  .lt-panel__draft { margin: 8px 0 0; font-size: var(--zg-fs-xs); color: var(--zg-muted-strong); font-style: italic; }
+  .lt-panel .lt-prose { max-width: 62ch; }
+  .lt-panel__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zg-sp-2); margin-top: var(--zg-sp-2); padding-top: var(--zg-sp-4); border-top: 1px solid var(--lt-paper-edge); }
+  .lt-panel__state { display: grid; justify-items: center; align-content: center; gap: var(--zg-sp-3); min-height: 280px; padding: var(--zg-sp-6) var(--zg-sp-4); text-align: center; animation: lt-fade-in var(--zg-dur) var(--zg-ease) both; }
+  .lt-panel__state-title { max-width: 18em; font-family: var(--zg-font-display); font-style: italic; font-weight: 500; font-size: clamp(1.375rem, 1.1rem + 1vw, 1.875rem); line-height: 1.2; color: var(--zg-ink); text-wrap: balance; }
+  .lt-panel__state-hint { margin: 0; max-width: 30em; font-size: var(--zg-fs-small); color: var(--zg-muted-strong); }
+  .lt-panel__shortcuts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--zg-sp-2); margin-top: var(--zg-sp-2); }
+
+  /* Dos cartas el mismo día: pestañas discretas */
+  .lt-letter-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: var(--zg-lavender-soft); }
+  .lt-letter-tab { min-height: 36px; padding: 0 var(--zg-sp-3); border-radius: 999px; font-size: var(--zg-fs-xs); font-weight: 500; color: var(--zg-purple-deep); }
+  .lt-letter-tab[aria-selected="true"] { background: var(--zg-white); font-weight: 600; box-shadow: 0 1px 2px rgb(25 21 31 / 0.08); }
+}

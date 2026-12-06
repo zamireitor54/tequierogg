@@ -1,0 +1,179 @@
+/* ZAMGE 2.0 · Estructura: cabecera, navegación, contenedor de vistas */
+@layer layout {
+  /* ── Cabecera ─────────────────────────────────── */
+  .zg-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--zg-z-header);
+    background: var(--zg-white);
+    border-bottom: var(--zg-line);
+    padding-top: var(--zg-safe-top);
+  }
+  /* La cabecera usa SIEMPRE el contenedor de página (el mismo que Inicio y las vistas `wide`): al cambiar de sección no se mueve nada.
+   * Ninguna vista ni variante de layout puede cambiarla (docs/design-system.md «Layout y anchos»). */
+  .zg-header__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--zg-sp-2);
+    height: var(--zg-header-h);
+    max-width: var(--zg-page-outer);
+    margin-inline: auto;
+    padding-inline: max(var(--zg-page-gutter), var(--zg-safe-left)) max(var(--zg-page-gutter), var(--zg-safe-right));
+  }
+  .zg-header__spacer { flex: 1; }
+
+  .zg-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+  }
+  .zg-logo__mark { height: 38px; width: auto; }
+  .zg-logo__word {
+    font-family: var(--zg-font-display);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    letter-spacing: 0.14em;
+    color: var(--zg-purple-deep);
+  }
+
+  .zg-header__actions { display: flex; align-items: center; gap: 2px; }
+
+  /* Botón de icono: área táctil mínima de 44×44 */
+  .zg-iconbtn {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: var(--zg-ink);
+    transition: background-color var(--zg-dur-fast) var(--zg-ease), color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .zg-iconbtn:hover { background: var(--zg-lavender); color: var(--zg-purple-deep); }
+  .zg-iconbtn:active { background: var(--zg-lavender); }
+  .zg-iconbtn[aria-current="page"], .zg-iconbtn.is-active { color: var(--zg-purple); }
+  .zg-iconbtn .zg-icon { width: 22px; height: 22px; }
+
+  /* Punto de estado de la cuenta (sesión iniciada) */
+  .zg-iconbtn[data-signed-in="true"]::after {
+    content: "";
+    position: absolute;
+    right: 9px;
+    bottom: 9px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--zg-purple);
+    border: 2px solid var(--zg-white);
+  }
+
+  /* ── Navegación superior (solo escritorio) ────── */
+  .zg-nav-top { display: none; }
+
+  /* ── Navegación inferior (móvil) ──────────────── */
+  .zg-nav-bottom {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: var(--zg-z-nav);
+    background: var(--zg-white);
+    border-top: var(--zg-line);
+    padding-bottom: var(--zg-safe-bottom);
+    padding-inline: var(--zg-safe-left) var(--zg-safe-right);
+  }
+  .zg-nav-bottom__list {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: var(--zg-nav-h);
+  }
+  .zg-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 44px;
+    color: var(--zg-muted);
+    font-size: var(--zg-fs-nav);
+    font-weight: 500;
+    line-height: 1.1;
+    transition: color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .zg-nav-item .zg-icon { width: 24px; height: 24px; }
+  /* Con letra muy grande las etiquetas de la barra no empujan la página: crecen hasta donde cabe su columna */
+  .zg-nav-bottom .zg-nav-item { min-width: 0; font-size: min(var(--zg-fs-nav), 4vw); }
+  .zg-nav-bottom .zg-nav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .zg-nav-item[aria-current="page"] { color: var(--zg-purple); font-weight: 600; }
+  .zg-nav-item:hover { color: var(--zg-purple-deep); }
+
+  /* ── Contenedor principal ─────────────────────── */
+  .zg-main {
+    display: block;
+    box-sizing: border-box;   /* el relleno inferior no suma al alto mínimo (evita ~25 px de scroll sobrante) */
+    min-height: calc(100dvh - var(--zg-header-h) - var(--zg-safe-top) - 1px);   /* 1px = borde inferior de la cabecera */
+    padding-bottom: calc(var(--zg-nav-h) + var(--zg-safe-bottom) + var(--zg-sp-4));
+  }
+  .zg-main:focus { outline: none; }
+
+  /* Contenedor de página. Su ancho sigue a la variante de layout de la vista que lo contiene (data-layout en la raíz de la vista, que
+   * escribe el router; sin declarar = wide). Los modificadores --wide/--read/--form/--bleed fuerzan una variante concreta. */
+  .zg-container {
+    --zg-container-max: var(--zg-page-outer);
+    --zg-container-pad: var(--zg-page-gutter);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--zg-container-max);
+    margin-inline: auto;
+    padding-inline: max(var(--zg-container-pad), var(--zg-safe-left)) max(var(--zg-container-pad), var(--zg-safe-right));
+  }
+  :where([data-layout="read"]) .zg-container { --zg-container-max: var(--zg-read-outer); }
+  :where([data-layout="form"]) .zg-container { --zg-container-max: var(--zg-form-outer); }
+  :where([data-layout="immersive"]) .zg-container { --zg-container-max: none; --zg-container-pad: 0px; }
+  .zg-container--wide { --zg-container-max: var(--zg-page-outer); --zg-container-pad: var(--zg-page-gutter); }
+  .zg-container--read { --zg-container-max: var(--zg-read-outer); --zg-container-pad: var(--zg-page-gutter); }
+  .zg-container--form { --zg-container-max: var(--zg-form-outer); --zg-container-pad: var(--zg-page-gutter); }
+  .zg-container--bleed { --zg-container-max: none; --zg-container-pad: 0px; }
+
+  /* ── Vistas ───────────────────────────────────── */
+  .zg-view { display: block; }
+  .zg-view[hidden] { display: none; }
+  .zg-view.is-entering { animation: zg-view-in var(--zg-dur) var(--zg-ease) both; }
+
+  @keyframes zg-view-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* Vista nativa genérica: cabecera de página */
+  .zg-page { padding-block: var(--zg-sp-4) var(--zg-sp-8); }
+  .zg-page__head { display: flex; align-items: center; gap: var(--zg-sp-2); margin-bottom: var(--zg-sp-4); }
+  .zg-page__title { font-size: var(--zg-fs-page); }
+  .zg-page__lead { margin-top: var(--zg-sp-1); color: var(--zg-muted); font-size: var(--zg-fs-small); }
+
+  /* ── Escritorio ───────────────────────────────── */
+  @media (min-width: 1024px) {
+    .zg-nav-bottom { display: none; }
+    .zg-nav-top {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--zg-sp-1);
+      flex: 1;
+    }
+    .zg-nav-top .zg-nav-item {
+      flex-direction: row;
+      gap: 8px;
+      min-height: 44px;
+      padding-inline: 14px;
+      border-radius: 999px;
+      font-size: min(0.875rem, 1.4vw);
+    }
+    .zg-nav-top .zg-nav-item .zg-icon { width: 20px; height: 20px; }
+    .zg-nav-top .zg-nav-item[aria-current="page"] { background: var(--zg-lavender); color: var(--zg-purple-deep); }
+    .zg-header__spacer { display: none; }
+    .zg-logo__mark { height: 44px; }
+    .zg-main { padding-bottom: var(--zg-sp-6); }
+    html[data-view="home"] .zg-main { padding-bottom: 0; }   /* Inicio ya deja su propio margen inferior: sin scroll sobrante cuando todo cabe */
+  }
+}

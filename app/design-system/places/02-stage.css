@@ -1,0 +1,150 @@
+/* Nuestros lugares 2.0 · escenario: mapa, velo de carga, controles, avisos y marcadores.
+ * Todo en @layer views salvo el último bloque (reglas de Leaflet, ver su comentario). Sin sombras fluorescentes: solo las neutras de tokens.css. */
+@layer views {
+  .pl-stage {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--zg-lavender-soft);
+    border: var(--zg-line);
+    border-radius: var(--pl-r);
+  }
+  /* isolation: los z-index internos de Leaflet (400–1000) no salen de aquí, así la tarjeta, la hoja y los controles siempre quedan encima. */
+  .pl-map { position: absolute; inset: 0; z-index: 0; isolation: isolate; }
+
+  .pl-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-content: center;
+    gap: 6px;
+    padding: 24px;
+    text-align: center;
+    background: var(--zg-lavender-soft);
+    color: var(--zg-muted-strong);
+  }
+  .pl-veil__title { font-family: var(--zg-font-display); font-size: 1.125rem; font-weight: 600; color: var(--zg-ink); }
+  .pl-veil__hint { max-width: 34ch; margin-inline: auto; font-size: var(--zg-fs-small); line-height: 1.45; }
+
+  /* ── Controles ─────────────────────────────────── */
+  .pl-controls { position: absolute; z-index: 3; top: 12px; right: 12px; display: grid; gap: 8px; }
+  .pl-ctl {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--zg-border);
+    border-radius: 14px;
+    background: var(--zg-white);
+    box-shadow: var(--zg-shadow-1);
+    color: var(--zg-ink);
+    font-size: 1.375rem;
+    font-weight: 500;
+    line-height: 1;
+    transition: background-color var(--pl-dur) var(--zg-ease), color var(--pl-dur) var(--zg-ease), transform var(--pl-dur) var(--zg-ease);
+  }
+  .pl-ctl:hover { background: var(--zg-lavender); color: var(--zg-purple-deep); }
+  .pl-ctl:active { transform: scale(0.96); }
+  .pl-ctl .zg-icon { width: 20px; height: 20px; }
+  .pl-ctl[hidden] { display: none; }
+  /* Sin mapa utilizable (cargando, error o sin lugares con ubicación) no hay nada que acercar ni encuadrar. */
+  .pl-stage:not([data-map="ready"]) .pl-controls { display: none; }
+  /* + y − forman una sola pastilla */
+  .pl-ctl[data-act="zoom-in"] { border-radius: 14px 14px 0 0; border-bottom-color: transparent; }
+  .pl-ctl[data-act="zoom-out"] { margin-top: -8px; border-radius: 0 0 14px 14px; border-top: 1px solid var(--zg-border); }
+  /* Escritorio: los controles van en una fila arriba a la derecha, así la tarjeta de abajo a la derecha (lugar o recuerdo del recorrido) no los tapa. */
+  @media (min-width: 900px) {
+    .pl-controls { grid-auto-flow: column; }
+    .pl-ctl[data-act="zoom-in"] { border-radius: 14px 0 0 14px; border-bottom-color: var(--zg-border); border-right-color: transparent; }
+    .pl-ctl[data-act="zoom-out"] { margin-top: 0; margin-left: -8px; border-radius: 0 14px 14px 0; border-top-color: var(--zg-border); }
+    .pl-note { right: auto; max-width: calc(100% - 252px); }
+  }
+
+  /* ── Aviso discreto sobre el mapa ──────────────── */
+  .pl-note {
+    position: absolute;
+    z-index: 3;
+    top: 12px;
+    left: 12px;
+    right: 68px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    width: fit-content;
+    max-width: calc(100% - 80px);
+    padding: 8px 8px 8px 14px;
+    border: 1px solid var(--zg-border);
+    border-radius: 16px;
+    background: var(--zg-white);
+    box-shadow: var(--zg-shadow-1);
+    font-size: var(--zg-fs-small);
+    line-height: 1.35;
+    color: var(--zg-ink);
+  }
+  .pl-note__btn {
+    min-height: 36px;
+    padding-inline: 12px;
+    border-radius: 999px;
+    background: var(--zg-lavender);
+    color: var(--zg-purple-deep);
+    font-size: var(--zg-fs-small);
+    font-weight: 600;
+  }
+  .pl-note__btn:hover { background: var(--zg-lavender-soft); }
+
+  /* ── Marcadores ────────────────────────────────── */
+  .pl-pin__svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    position: relative;
+    z-index: 1;
+    transform-origin: 50% 88%;
+    filter: drop-shadow(0 2px 2px rgb(25 21 31 / 0.22));
+    transition: transform var(--pl-dur) var(--zg-ease);
+  }
+  .pl-pin__body { fill: var(--zg-purple); stroke: var(--zg-white); stroke-width: 1.3; stroke-linejoin: round; }
+  .pl-pin__heart { fill: var(--zg-white); stroke: none; }
+  .pl-pin:hover .pl-pin__svg { transform: scale(1.1); }
+  .pl-pin.is-sibling .pl-pin__body { fill: var(--zg-purple-deep); }
+  .pl-pin.is-selected .pl-pin__svg { transform: scale(1.3); }
+  .pl-pin.is-selected .pl-pin__body { fill: var(--zg-pink); stroke: var(--zg-purple-deep); stroke-width: 1.5; }
+
+  .pl-cluster {
+    box-sizing: border-box;
+    border: 2px solid var(--zg-purple);
+    border-radius: 50%;
+    background: var(--zg-lavender);
+    box-shadow: 0 0 0 4px rgb(255 255 255 / 0.7), var(--zg-shadow-1);
+    color: var(--zg-purple-deep);
+    font-family: var(--zg-font-ui);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1;
+    transition: transform var(--pl-dur) var(--zg-ease);
+  }
+  .pl-cluster__n { pointer-events: none; }
+}
+
+/* Reglas de Leaflet — FUERA de @layer a propósito.
+ * leaflet.css se carga desde la CDN sin capa y sus reglas (fondo gris, tipografía, atribución) ganarían a cualquier regla de @layer views.
+ * Estas se escriben sin capa y con una clase más que las de Leaflet (sin !important). */
+.pl-stage .pl-map.leaflet-container { background: var(--zg-lavender-soft); font-family: var(--zg-font-ui); outline: none; }
+.pl-stage .pl-map.leaflet-container:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: -2px; }
+.pl-stage .pl-map .leaflet-marker-icon:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: 2px; border-radius: 14px; }
+.pl-stage .pl-map .leaflet-control-attribution {
+  padding: 2px 8px;
+  border-radius: 0 8px 0 0;
+  background: rgb(255 255 255 / 0.86);
+  color: var(--zg-muted-strong);
+  font: 11px/1.45 var(--zg-font-ui);
+}
+.pl-stage .pl-map .leaflet-control-attribution a { color: var(--zg-purple-deep); }
+/* Grupos de marcadores: leaflet.css fija `display: block` en el icono (sin capa), así que el centrado del número va aquí. */
+.pl-stage .pl-map .pl-cluster { display: grid; place-items: center; }
+/* La atribución (obligatoria) sube con la hoja inferior para no quedar tapada (solo transform, como la hoja). */
+.pl-stage .pl-map .leaflet-bottom { transform: translateY(calc(-1 * var(--pl-sheet-h, 0px))); transition: transform var(--pl-dur) var(--zg-ease); }

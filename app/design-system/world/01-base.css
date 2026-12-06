@@ -1,0 +1,63 @@
+/* Nuestro pequeño mundo (Más) · base: cabecera de página y cuadrícula Bento.
+ * Prefijo wd-. Todo en @layer views; los colores salen de tokens.css. Solo layout y superficies; las tarjetas están en 03-cards.css.
+ *   · < 360         una columna
+ *   · 360–1199      tiempo (ancho completo) → lugares (ancho completo) → cuadernos | experiencias (dos columnas)
+ *   · ≥ 1200        Bento de 12 columnas: lugares (6 × 2 filas) · tiempo (6) · cuadernos (3) · experiencias (3)
+ * El ancho lo decide la variante `wide` de la vista (zg-container): aquí no se fija ningún ancho. */
+@layer views {
+  .wd {
+    --wd-gap: var(--zg-home-gap);
+    --wd-pad: 16px;
+    --wd-r: var(--zg-r-hero);
+    padding-block: var(--zg-sp-2) var(--zg-sp-6);
+  }
+  .wd [hidden] { display: none; }
+  .wd .zg-icon { width: 20px; height: 20px; }
+
+  /* ── Cabecera ──────────────────────────────────── */
+  .wd-head { display: grid; gap: 10px; padding-block: var(--zg-sp-3) var(--zg-sp-4); }
+  .wd-title {
+    font-size: clamp(2rem, 1.35rem + 3vw, 3.5rem);
+    font-weight: 600;
+    line-height: 1.04;
+    letter-spacing: -0.016em;
+    text-wrap: balance;
+  }
+  .wd-title em { font-style: italic; font-weight: 500; color: var(--zg-purple); }
+  .wd-sub { max-width: 46ch; font-size: var(--zg-fs-body); line-height: 1.5; color: var(--zg-muted-strong); }
+
+  /* ── Bento ─────────────────────────────────────── */
+  .wd-bento {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "time time" "places places" "books gifts";
+    gap: var(--wd-gap);
+  }
+  .wd-bento > * { min-width: 0; }
+  .wd-card--time { grid-area: time; }
+  .wd-card--places { grid-area: places; }
+  .wd-card--books { grid-area: books; }
+  .wd-card--gifts { grid-area: gifts; }
+  @media (max-width: 359px) {
+    .wd-bento { grid-template-columns: minmax(0, 1fr); grid-template-areas: "time" "places" "books" "gifts"; }
+  }
+
+  @media (min-width: 768px) {
+    .wd { --wd-pad: 20px; }
+    .wd-head { padding-block: var(--zg-sp-5) var(--zg-sp-5); }
+  }
+  @media (min-width: 1024px) {
+    .wd { padding-block: var(--zg-sp-3) var(--zg-sp-8); }
+    .wd-head { padding-block: var(--zg-sp-6) var(--zg-sp-6); }
+  }
+  @media (min-width: 1200px) {
+    .wd { --wd-pad: 24px; }
+    .wd-bento {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-rows: minmax(250px, auto) minmax(300px, auto);
+      grid-template-areas:
+        "places places places places places places time time time time time time"
+        "places places places places places places books books books gifts gifts gifts";
+    }
+  }
+}

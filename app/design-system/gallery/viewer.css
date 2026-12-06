@@ -1,0 +1,813 @@
+/* Recuerdos 2.0 — visor (prefijo gw-). Todo dentro de @layer views. Ver docs/gallery-architecture.md §9.2.
+ *
+ * Dos composiciones (las elige viewer.js con data-layout; el CSS solo reacciona a ese atributo):
+ *   wide  ≥ 1024 px (y móvil horizontal bajo): DOS ZONAS independientes con Grid.
+ *         · Zona fotográfica (.gw__left): cabecera PROPIA (cerrar · contador centrado · controles) + foto completa + miniaturas.
+ *         · Panel blanco de la historia (.gw__story): margen exterior 14 px (derecha, arriba y abajo), 14 px de separación con la
+ *           zona fotográfica, radio 18 px en las cuatro esquinas, padding 20–24 px.
+ *   sheet < 1024 px: pantalla completa vertical; cabecera, foto y miniaturas arriba y hoja inferior blanca de TRES estados
+ *         (data-sheet: compact · intermediate · expanded).
+ * data-mode: view (normal) · calm (contemplación: solo la foto) · revive (presentación lenta con controles propios).
+ * La foto nunca se recorta: object-fit: contain dentro de un marco con la proporción real de cada foto.
+ * Nada se centra con left/translateX/márgenes negativos: foto, contador y miniaturas comparten el centro de la columna `1fr`. */
+@layer views {
+  /* ── Bloqueo del scroll de la página sin saltos de maquetación ─────────────────────────── */
+  html.gw-lock {
+    overflow: hidden;
+    scrollbar-gutter: auto; /* gana (capa views) al `stable` genérico de components.css: aquí se compensa con padding */
+    padding-right: var(--gw-sbw, 0px);
+    overscroll-behavior: none; /* un arrastre horizontal sobre el visor (o su mapa) nunca dispara la navegación del navegador (atrás/adelante) */
+  }
+
+  /* ── Diálogo a pantalla completa ────────────────────────────────────────────────────────── */
+  .gw {
+    /* --zg-cinema es el token del visor (#100D1B); mientras no esté en tokens.css se usa --zg-night (mismo valor). */
+    --gw-bg: var(--zg-cinema, var(--zg-night));
+    --gw-ink: var(--zg-white);
+    --gw-soft: color-mix(in srgb, var(--zg-white) 74%, transparent);
+    --gw-line: color-mix(in srgb, var(--zg-white) 18%, transparent);
+    --gw-surface: color-mix(in srgb, var(--zg-white) 10%, transparent);
+    --gw-surface-hover: color-mix(in srgb, var(--zg-white) 20%, transparent);
+    --gw-veil: color-mix(in srgb, var(--gw-bg) 62%, transparent);
+    --gw-veil-hover: color-mix(in srgb, var(--gw-bg) 78%, transparent);
+    --gw-danger: var(--zg-danger);
+    --gw-bar-h: 52px;          /* cabecera móvil 48–56 px (+ área segura superior) */
+    --gw-bar-px: 8px;          /* margen lateral de la cabecera */
+    --gw-m: 14px;              /* margen exterior del panel y separación con la zona fotográfica (12–16 px) */
+    --gw-nav: 44px;            /* flechas 40–44 px */
+    --gw-nav-gap: 20px;        /* distancia flecha ↔ borde de la foto cuando hay sitio fuera (16–24 px) */
+    --gw-nav-inset: 16px;      /* distancia flecha ↔ borde de la foto cuando no hay sitio y se coloca dentro (16–24 px) */
+    --gw-th: 44px;
+    --gw-th-gap: 6px;
+    --gw-th-r: 6px;
+    --gw-pad-x: 0px;           /* aire lateral de la foto dentro de su escenario */
+    --gw-pad-y: 8px;
+    --gw-pic-r: 10px;
+    --gw-panel: 320px;
+    --gw-story-pad: 20px;      /* padding interior del panel (≈ 18–20 px) */
+    --gw-story-r: 18px;        /* radio del panel (16–20 px) */
+
+    position: fixed;
+    inset: 0;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--gw-bg);
+    color: var(--gw-ink);
+    font-family: var(--zg-font-ui);
+    overflow: hidden;
+    overscroll-behavior: contain;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .gw[open] {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    animation: gw-in var(--zg-dur) var(--zg-ease) both;
+  }
+  .gw::backdrop { background: var(--gw-bg); }
+  .gw:focus { outline: none; }
+  @keyframes gw-in { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Escritorio: tamaños propios de la composición ancha */
+  .gw[data-layout="wide"] {
+    --gw-bar-h: 56px;
+    --gw-bar-px: 16px;
+    --gw-th: 56px;
+    --gw-pad-x: 16px;
+    --gw-pic-r: 12px;
+    --gw-panel: clamp(300px, 29vw, 330px);   /* 1024–1279 px → 300–330 px */
+  }
+  @media (min-width: 1280px) {
+    .gw[data-layout="wide"] { --gw-panel: clamp(340px, 26.5vw, 380px); --gw-bar-px: 20px; } /* 1280–1679 → 340–380 px */
+  }
+  @media (min-width: 1680px) {
+    .gw[data-layout="wide"] { --gw-panel: clamp(380px, 23vw, 420px); }                                            /* ≥ 1680 → 380–420 px */
+  }
+  /* Contemplación y Revive: la foto manda; menos aire arriba y abajo */
+  .gw[data-mode="calm"],
+  .gw[data-mode="revive"] { --gw-pad-y: 4px; }
+
+  /* ── Cuerpo: dos zonas ──────────────────────────────────────────────────────────────────── */
+  .gw__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+    padding-inline: var(--zg-safe-left) var(--zg-safe-right);
+  }
+  .gw[data-layout="wide"] .gw__body {
+    grid-template-columns: minmax(0, 1fr) calc(var(--gw-panel) + var(--gw-m)); /* panel + su margen exterior derecho */
+    column-gap: var(--gw-m);
+  }
+  /* Zona fotográfica: cabecera · escenario · miniaturas · controles de Revive. UNA sola columna `1fr`: todo comparte su centro. */
+  .gw__left {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /* ── Cabecera de la zona fotográfica ────────────────────────────────────────────────────── */
+  .gw__bar {
+    position: relative;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); /* columnas laterales iguales: el contador queda EXACTAMENTE al centro */
+    align-items: center;
+    height: calc(var(--gw-bar-h) + var(--zg-safe-top));
+    padding: var(--zg-safe-top) var(--gw-bar-px) 0;
+  }
+  .gw__bar-side { display: flex; align-items: center; gap: var(--zg-sp-1); min-width: 0; }
+  .gw__bar-side--end { justify-content: flex-end; }
+  .gw__pos { display: grid; justify-items: center; min-width: 0; max-width: min(46vw, 420px); text-align: center; }
+  .gw__pos-live { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.2; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
+  .gw__pos-label {
+    max-width: 100%;
+    margin: 1px 0 0;
+    overflow: hidden;
+    font-size: var(--zg-fs-xs);
+    line-height: 1.2;
+    color: var(--gw-soft);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Botones circulares sobre fondo oscuro */
+  .gw__btn,
+  .gw__nav,
+  .gw__rv-btn {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--gw-ink);
+    cursor: pointer;
+    transition: background-color var(--zg-dur-fast) var(--zg-ease), opacity var(--zg-dur-fast) var(--zg-ease);
+  }
+  .gw__btn .zg-icon { width: 22px; height: 22px; }
+  .gw__btn:hover { background: var(--gw-surface); }
+  .gw__btn:disabled { opacity: 0.32; cursor: default; }
+  .gw__btn:disabled:hover { background: transparent; }
+  .gw :is(.gw__btn, .gw__nav, .gw__rv-btn, .gw__rv-exit, .gw__th):focus-visible {
+    outline: 2px solid var(--zg-white);
+    outline-offset: 2px;
+  }
+
+  /* ── Escenario de la foto ───────────────────────────────────────────────────────────────── */
+  .gw__stage {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+  }
+  .gw__view {
+    position: relative;
+    container-type: size;
+    min-width: 0;
+    min-height: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: pan-y pinch-zoom;
+
+    /* Marco REAL de la foto vigente (ancho en px): el mismo cálculo que `.gw__pic`, con la proporción publicada en --vr.
+     * `cqw`/`cqh` se resuelven en cada hijo contra ESTE contenedor. */
+    --gw-frame-w: min(100cqw - 2 * var(--gw-pad-x), (100cqh - 2 * var(--gw-pad-y)) * var(--vr, 0.75));
+    /* Hueco entre el borde del escenario y el borde de la foto, a cada lado. */
+    --gw-room: calc(50% - var(--gw-frame-w) / 2);
+    /* Posición de las flechas respecto al borde del escenario (left de «anterior», right de «siguiente»):
+     *  · con sitio fuera de la foto (hueco ≥ flecha + 20 px + 8 px): a 20 px de su borde visible;
+     *  · sin sitio (la foto ocupa casi todo el ancho): dentro de la foto, a 16 px de su borde, sin desbordar.
+     * El salto entre ambas es un `clamp` casi vertical (×1000): se decide en CSS, sin medir en JS. */
+    --gw-nav-x: calc(var(--gw-room) - var(--gw-nav-gap) - var(--gw-nav)
+      + clamp(0px, (var(--gw-nav-gap) + var(--gw-nav) + 8px - var(--gw-room)) * 1000, var(--gw-nav-gap) + var(--gw-nav) + var(--gw-nav-inset)));
+  }
+  .gw__view[data-frame="error"] {
+    --gw-frame-w: min(100cqw - 2 * var(--gw-pad-x), (100cqh - 2 * var(--gw-pad-y)) * 1.3333, 520px);
+  }
+
+  /* Flechas: 44 px, fondo oscuro translúcido, icono blanco, ancladas al marco de la foto */
+  .gw__nav {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    translate: 0 -50%;
+    border: 1px solid var(--gw-line);
+    background: var(--gw-veil);
+  }
+  .gw__nav .zg-icon { width: 22px; height: 22px; color: var(--zg-white); }
+  .gw__nav--prev { left: var(--gw-nav-x); }
+  .gw__nav--next { right: var(--gw-nav-x); }
+  .gw__nav:hover { background: var(--gw-veil-hover); }
+  .gw__nav:disabled { opacity: 0.28; cursor: default; }
+  .gw__nav:disabled:hover { background: var(--gw-veil); }
+  .gw__nav:focus-visible { box-shadow: 0 0 0 5px color-mix(in srgb, var(--gw-bg) 60%, transparent); }
+
+  /* Diapositiva: una por recuerdo mostrado. El marco toma la proporción real de la foto (--r = ancho / alto). */
+  .gw__slide {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    opacity: 1;
+    transition: opacity var(--gw-fade, 200ms) var(--zg-ease);
+  }
+  .gw__slide.is-entering,
+  .gw__slide.is-leaving { opacity: 0; }
+  .gw__slide.is-leaving { pointer-events: none; }
+  .gw__pic {
+    position: relative;
+    width: min(calc(100cqw - 2 * var(--gw-pad-x)), calc((100cqh - 2 * var(--gw-pad-y)) * var(--r, 0.75)));
+    aspect-ratio: var(--r, 0.75);
+    overflow: hidden;
+    border-radius: var(--gw-pic-r);
+    box-shadow: 0 12px 40px color-mix(in srgb, var(--zg-night), black 55%);
+  }
+  .gw__pic[data-state="loading"] { background: color-mix(in srgb, var(--zg-lavender) 10%, transparent); }
+  .gw__img,
+  .gw__ph {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: contain;
+  }
+  .gw__img { transition: opacity var(--zg-dur) var(--zg-ease); }
+  .gw__img.is-fresh { opacity: 0; }
+  /* Marcador mientras llega la foto completa: la miniatura desenfocada (nunca una pantalla en blanco) */
+  .gw__ph { object-fit: cover; filter: blur(16px); transform: scale(1.1); opacity: 0.85; }
+
+  /* Imagen no disponible: superficie lavanda con aviso; el recuerdo y su historia siguen accesibles */
+  .gw__pic[data-state="error"] {
+    width: min(calc(100cqw - 2 * var(--gw-pad-x)), calc((100cqh - 2 * var(--gw-pad-y)) * 1.3333), 520px);
+    aspect-ratio: 4 / 3;
+    background: var(--zg-lavender);
+    color: var(--zg-ink);
+    box-shadow: none;
+  }
+  .gw__missing {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: var(--zg-sp-2);
+    padding: var(--zg-sp-4);
+    text-align: center;
+  }
+  .gw__missing > .zg-icon { width: 36px; height: 36px; color: var(--zg-purple); }
+  .gw__missing-title { margin: 0; font-family: var(--zg-font-display); font-size: var(--zg-fs-section); font-weight: 600; line-height: 1.2; }
+  .gw__missing-text { margin: 0; max-width: 28ch; font-size: var(--zg-fs-small); color: var(--zg-muted-strong); }
+  .gw__retry { margin-top: var(--zg-sp-2); }
+
+  @supports not (width: 1cqw) {
+    .gw__pic { position: absolute; inset: var(--gw-pad-y) var(--gw-pad-x); width: auto; aspect-ratio: auto; box-shadow: none; }
+    .gw__pic[data-state="error"] { aspect-ratio: auto; }
+    .gw__view { --gw-nav-x: 8px; }
+  }
+
+  /* ── Tira de miniaturas (centrada en la zona fotográfica) ───────────────────────────────── */
+  .gw__thumbs {
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+    padding: var(--zg-sp-2) var(--zg-sp-3) var(--zg-sp-3);
+  }
+  .gw__thumbs-scroll {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    /* como mucho 9 miniaturas visibles a la vez (escritorio) */
+    max-width: calc(9 * (var(--gw-th) + var(--gw-th-gap)) - var(--gw-th-gap) + 12px);
+    padding-block: 5px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .gw__thumbs-scroll::-webkit-scrollbar { display: none; }
+  .gw__thumbs-track {
+    position: relative;
+    flex: none;
+    width: calc(var(--n, 1) * (var(--gw-th) + var(--gw-th-gap)) - var(--gw-th-gap));
+    height: var(--gw-th);
+    /* la actual queda centrada también en los extremos de la lista */
+    margin-inline: calc(50% - var(--gw-th) / 2);
+  }
+  .gw__th {
+    position: absolute;
+    top: 0;
+    left: calc(var(--i, 0) * (var(--gw-th) + var(--gw-th-gap)));
+    width: var(--gw-th);
+    height: var(--gw-th);
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--gw-th-r);
+    background: var(--gw-surface);
+    opacity: 0.62;
+    cursor: pointer;
+    transition: opacity var(--zg-dur-fast) var(--zg-ease);
+  }
+  .gw__th:hover { opacity: 0.92; }
+  .gw__th[aria-current="true"] { opacity: 1; outline: 2px solid var(--zg-pink); outline-offset: 2px; }
+  .gw__th-img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+  .gw__th.is-broken { background: var(--zg-lavender); opacity: 0.45; }
+
+  /* ── Panel / hoja con la historia del recuerdo ──────────────────────────────────────────── */
+  .gw__story {
+    container: gwstory / inline-size; /* la cabecera de la tarjeta se adapta al ANCHO de la tarjeta (no al de la ventana) */
+    position: relative;
+    z-index: 1; /* por encima de la sombra de la foto (el escenario está posicionado y, si no, pintaría encima) */
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--zg-white);
+    color: var(--zg-ink);
+  }
+  .gw__grab { display: none; }
+  .gw__story-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: var(--gw-story-pad);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--zg-border) transparent;
+  }
+  .gw__story-main { position: relative; display: block; }
+  .gw__story-text { min-width: 0; }
+  .gw__toggle { display: none; }
+  /* Fila superior: «NUESTRO RECUERDO» a la izquierda y, a la derecha, [Del lugar] [✎ Editar]. Por defecto (tarjeta estrecha) ambos van solo con
+   * su icono; con ancho suficiente (consultas de contenedor de abajo) aparece el texto. Los dos conservan su nombre accesible completo. */
+  .gw__top { display: flex; align-items: center; justify-content: space-between; gap: var(--zg-sp-2); margin-bottom: var(--zg-sp-2); }
+  .gw__top.has-acts { min-height: 40px; margin-top: -6px; }
+  .gw__top-acts { display: flex; flex: none; align-items: center; gap: var(--zg-sp-1); margin-left: auto; }
+  .gw__edit { flex: none; justify-content: center; width: 40px; min-height: 40px; padding-inline: 0; gap: 6px; font-size: var(--zg-fs-small); }
+  .gw__edit .zg-icon { width: 16px; height: 16px; }
+  .gw__edit-txt,
+  .gw__place-txt { display: none; }
+  /* Tarjeta muy estrecha: el kicker se compacta (hoja móvil de 320–359 px) o se oculta (panel de escritorio de < 260 px, p. ej. apaisado de 667 px) */
+  @container gwstory (max-width: 359.98px) { .gw[data-layout="sheet"] .gw__kicker { font-size: 0.6875rem; letter-spacing: 0.05em; } }
+  @container gwstory (max-width: 259.98px) { .gw[data-layout="wide"] .gw__kicker { display: none; } }
+  /* Con sitio para el texto: desktop (sin botón redondo en la fila) y hoja móvil (la fila deja 52 px al botón redondo) */
+  @container gwstory (min-width: 326px) { .gw[data-layout="wide"] .gw__edit { width: auto; padding-inline: 14px; } .gw[data-layout="wide"] .gw__edit-txt { display: inline; } }
+  @container gwstory (min-width: 370px) { .gw[data-layout="wide"] .gw__top-acts { gap: var(--zg-sp-3); } .gw[data-layout="wide"] .gw__place-link { min-width: 0; padding-inline: 0; } .gw[data-layout="wide"] .gw__place-link:hover { box-shadow: 0 0 0 6px var(--gw-wash); } .gw[data-layout="wide"] .gw__place-txt { display: inline; } }
+  @container gwstory (min-width: 372px) { .gw[data-layout="sheet"] .gw__edit { width: auto; padding-inline: 14px; } .gw[data-layout="sheet"] .gw__edit-txt { display: inline; } }
+  @container gwstory (min-width: 420px) { .gw[data-layout="sheet"] .gw__top-acts { gap: var(--zg-sp-3); } .gw[data-layout="sheet"] .gw__place-link { min-width: 0; padding-inline: 0; } .gw[data-layout="sheet"] .gw__place-link:hover { box-shadow: 0 0 0 6px var(--gw-wash); } .gw[data-layout="sheet"] .gw__place-txt { display: inline; } }
+  /* Nota breve tras guardar (sustituye al título pequeño unos segundos; el aviso para lectores va en una región viva aparte) */
+  .gw__saved {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 5px 12px 5px 9px;
+    border-radius: 14px;
+    background: var(--zg-lavender);
+    font-size: var(--zg-fs-xs);
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--zg-purple-deep);
+    animation: gw-edit-in var(--gw-edit-ms, 180ms) var(--zg-ease) both;
+  }
+  .gw__saved[hidden] { display: none; }
+  .gw__saved .zg-icon { flex: none; width: 14px; height: 14px; color: var(--zg-purple); }
+  .gw__saved[data-kind="error"] { background: var(--zg-rose); color: var(--zg-danger); }
+  .gw__saved[data-kind="error"] .zg-icon { color: var(--zg-danger); }
+  .gw__top.is-saved .gw__kicker { display: none; }
+  .gw__kicker {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0;
+    white-space: nowrap; /* nunca se parte en dos líneas: si no cabe, se compacta o se oculta (consultas de contenedor de abajo) */
+    font-size: var(--zg-fs-xs);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--zg-purple);
+  }
+  .gw__title {
+    margin: 0;
+    font-family: var(--zg-font-display);
+    font-size: clamp(1.625rem, 1.5rem + 0.3vw, 1.875rem); /* 26 → 30 px */
+    font-weight: 600;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .gw__title.is-unnamed { font-style: italic; font-weight: 400; color: var(--zg-muted-strong); }
+  .gw__metas { display: grid; gap: 6px; margin-top: var(--zg-sp-3); }
+  .gw__dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px var(--zg-sp-3); }
+  .gw__date { display: grid; gap: 2px; min-width: 0; align-content: start; }
+  /* Tarjeta estrecha (< 340 px, p. ej. escritorio de 1024 px): las dos fechas se apilan, cada una con su valor en UNA línea, en vez de partirse en 3 */
+  @container gwstory (max-width: 339.98px) { .gw[data-layout="wide"] .gw__dates { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+  .gw__label { font-size: 0.6875rem; /* 11 px */ line-height: 1.3; font-weight: 500; letter-spacing: 0.02em; color: var(--zg-muted); }
+  .gw__date.is-empty .gw__meta { font-style: italic; color: var(--zg-muted); } /* «Sin fecha asignada» / «No registrada»: se dicen, en voz baja */
+  /* «Ver recuerdos de este lugar»: acción discreta de la cabecera de la tarjeta (icono de fotografías + «Del lugar»), morado #7945B8, sin fondo
+   * pesado: solo un velo suave al pasar el puntero y el anillo de foco. */
+  .gw__place-link {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--zg-r-control);
+    background: transparent;
+    font: inherit;
+    font-size: var(--zg-fs-small);
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--zg-purple);
+    cursor: pointer;
+    transition: background-color var(--zg-dur) var(--zg-ease);
+  }
+  .gw__place-link { --gw-wash: color-mix(in srgb, var(--zg-purple) 9%, transparent); }
+  .gw__place-link:hover { background: var(--gw-wash); }
+  .gw__place-link:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: 2px; }
+  .gw__place-link .zg-icon { flex: none; width: 18px; height: 18px; color: currentColor; }
+  .gw__meta {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--zg-sp-2);
+    margin: 0;
+    font-size: var(--zg-fs-small);   /* 13 px */
+    line-height: 1.45;
+    color: var(--zg-muted-strong);
+    overflow-wrap: anywhere;
+  }
+  .gw__meta .zg-icon { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--zg-purple); }
+  .gw__sep { height: 1px; margin: 14px 0; border: 0; background: var(--zg-border); }
+  .gw__msg {
+    margin: 0;
+    font-size: 0.9375rem;            /* 15 px */
+    line-height: 1.65;
+    white-space: pre-line; /* conserva los saltos de línea del mensaje; los emojis pasan tal cual */
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  .gw__author { margin: var(--zg-sp-3) 0 0; }
+  .gw__chip {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 6px var(--zg-sp-3);
+    border-radius: 999px;
+    background: var(--zg-rose);
+    font-size: var(--zg-fs-small);
+    line-height: 1.3;
+    color: var(--zg-ink);
+  }
+  .gw__chip strong { font-weight: 600; overflow-wrap: anywhere; }
+  .gw__heart { color: var(--zg-pink); }
+  .gw__author.is-unknown .gw__chip { background: var(--zg-lavender-soft); color: var(--zg-muted-strong); }
+  .gw__author.is-unknown .gw__chip { font-weight: 400; }
+  .gw__album {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--zg-sp-3);
+    margin-top: var(--zg-sp-3);
+    padding: var(--zg-sp-3) var(--zg-sp-4);
+    border-radius: 14px;
+    background: var(--zg-lavender-soft);
+  }
+  .gw__album-info { display: grid; min-width: 0; font-size: var(--zg-fs-small); line-height: 1.35; color: var(--zg-muted-strong); }
+  .gw__album-info strong { font-size: 0.875rem; font-weight: 600; color: var(--zg-ink); overflow-wrap: anywhere; }
+  .gw__album-btn { flex: none; padding-inline: var(--zg-sp-4); }
+  .gw__album-btn[hidden] { display: none; } /* álbum de una sola foto (independiente): tarjeta sin «Ver álbum», no hay más que ver */
+  /* Hueco del componente de ubicación (viewer-map.js): solo ocupa sitio cuando el módulo cargó. La separación con la tarjeta anterior (12 px)
+     la pone ESTE margen (contrato con viewer-map.css: el propio bloque no añade margen salvo --gw-loc-gap). */
+  .gw__loc-slot { margin-top: var(--zg-sp-3); }
+
+  /* ── Escritorio (wide): panel blanco independiente ──────────────────────────────────────── */
+  .gw[data-layout="wide"] .gw__story {
+    align-self: center; /* centrada: misma distancia arriba y abajo; altura natural (no se estira); con mucho contenido llega al tope y se desplaza por dentro */
+    max-height: calc(100% - max(var(--gw-m), var(--zg-safe-top)) - max(var(--gw-m), var(--zg-safe-bottom)));
+    margin: max(var(--gw-m), var(--zg-safe-top)) var(--gw-m) max(var(--gw-m), var(--zg-safe-bottom)) 0;
+    border-radius: var(--gw-story-r);
+  }
+  .gw[data-layout="wide"][data-edit] .gw__story {
+    max-height: calc(min(100%, var(--gw-vvh, 100%)) - max(var(--gw-m), var(--zg-safe-top)) - max(var(--gw-m), var(--zg-safe-bottom)));
+  }
+
+  /* Móvil horizontal / ventanas bajas: foto + panel estrecho, sin tira de miniaturas, flechas sobre la foto, menos aire */
+  @media (max-height: 520px) {
+    .gw { --gw-bar-h: 48px; }
+    .gw[data-layout="wide"] {
+      --gw-panel: clamp(230px, 34vw, 320px);
+      --gw-m: 8px;
+      --gw-bar-px: 8px;
+      --gw-pad-x: 0px;
+      --gw-pad-y: 4px;
+      --gw-story-r: 16px;
+    }
+    .gw .gw__thumbs { display: none; }
+    .gw[data-layout="wide"] .gw__title { font-size: 1.375rem; }
+    /* Poca altura: el panel entero se desplaza como UNA lista (historia y ubicación) */
+    .gw[data-layout="wide"] .gw__story { display: block; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--zg-border) transparent; }
+    .gw[data-layout="wide"] .gw__story-scroll { overflow: visible; padding-bottom: var(--zg-sp-3); }
+    .gw[data-layout="wide"] :is(.gw__edit, .gw__place-link, .gw__top.has-acts) { min-height: 36px; }
+    .gw[data-layout="wide"][data-edit] .gw__story { display: flex; overflow: hidden; }
+    /* Editando, el panel necesita ≥ 300 px: el pie («Guardar cambios») y la fila de ubicación de F no caben en 230 px */
+    .gw[data-layout="wide"][data-edit] { --gw-panel: clamp(300px, 40vw, 360px); }
+    .gw[data-layout="wide"] .gw__edit-scroll { padding-bottom: var(--zg-sp-3); }
+  }
+
+  /* ── Móvil (sheet): pantalla completa y hoja inferior de tres estados ───────────────────── */
+  .gw[data-layout="sheet"] .gw__body { grid-template-rows: minmax(0, 1fr) auto; }
+  .gw[data-layout="sheet"] .gw__story {
+    justify-self: center;
+    width: min(100%, 680px);
+    padding-bottom: var(--zg-safe-bottom);
+    border-radius: 22px 22px 0 0;
+  }
+  /* Alturas por estado: nunca rígidas, siempre en dvh (con vh de respaldo) y siempre dejando ver la foto y la cabecera.
+   *  compact       → la del contenido (≈ 100–150 px), con tope por si acaso
+   *  intermediate  → como mucho 46 % del alto de la pantalla
+   *  expanded      → como mucho 80 % (y siempre dejando ≥ 140 px de foto bajo la cabecera); el contenido se desplaza dentro */
+  .gw[data-layout="sheet"][data-sheet="compact"] .gw__story { max-height: 38vh; max-height: 38dvh; }
+  .gw[data-layout="sheet"][data-sheet="intermediate"] .gw__story { max-height: 46vh; max-height: 46dvh; }
+  .gw[data-layout="sheet"][data-sheet="expanded"] .gw__story {
+    max-height: min(80vh, calc(100vh - var(--gw-bar-h) - var(--zg-safe-top) - 140px));
+    max-height: min(80dvh, calc(100dvh - var(--gw-bar-h) - var(--zg-safe-top) - 140px));
+  }
+  .gw[data-layout="sheet"] .gw__grab {
+    position: relative;
+    display: block;
+    flex: none;
+    height: 22px;
+    touch-action: none;
+  }
+  .gw[data-layout="sheet"] .gw__grab::before {
+    content: "";
+    position: absolute;
+    top: 9px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    translate: -50% 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--zg-purple) 24%, var(--zg-white));
+  }
+  .gw[data-layout="sheet"] .gw__story-scroll { padding: 2px var(--zg-sp-4) var(--zg-sp-3); }
+  .gw[data-layout="sheet"] .gw__story-main { touch-action: pan-x; }
+  .gw[data-layout="sheet"] .gw__title { font-size: 1.25rem; }
+  .gw[data-layout="sheet"] .gw__metas { margin-top: var(--zg-sp-2); }
+  .gw[data-layout="sheet"] .gw__sep { margin-block: var(--zg-sp-3); }
+  .gw[data-layout="sheet"] :is(.gw__top.has-acts, .gw__edit, .gw__place-link) { min-height: 44px; }
+  .gw[data-layout="sheet"] :is(.gw__edit, .gw__place-link) { min-width: 44px; }
+  .gw[data-layout="sheet"] .gw__top.has-acts { margin-top: 0; }
+
+  /* Botón explícito de expandir / contraer */
+  .gw[data-layout="sheet"] .gw__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 var(--zg-sp-4);
+    border: 0;
+    background: var(--zg-lavender);
+    font-size: var(--zg-fs-small);
+    font-weight: 500;
+    color: var(--zg-purple-deep);
+    cursor: pointer;
+  }
+  .gw__toggle:hover { background: color-mix(in srgb, var(--zg-lavender) 70%, var(--zg-purple) 12%); }
+  .gw__toggle:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: 2px; }
+  .gw__toggle .zg-icon { flex: none; width: 18px; height: 18px; }
+
+  /* COMPACTO: nombre, fecha, lugar y el botón «Ver historia y ubicación» (la foto sigue siendo protagonista) */
+  .gw[data-layout="sheet"][data-sheet="compact"] :is(.gw__details, .gw__loc-slot, .gw__top:not(.is-saved), .gw__label, .gw__date--upload, .gw__place-link) { display: none; }
+  .gw[data-layout="sheet"][data-sheet="compact"] .gw__top.is-saved { margin-bottom: 6px; }
+  .gw[data-layout="sheet"][data-sheet="compact"] .gw__top.is-saved .gw__edit { display: none; }
+  .gw[data-layout="sheet"][data-sheet="compact"] .gw__toggle { width: 100%; margin-top: 10px; border-radius: var(--zg-r-control); }
+  .gw[data-layout="sheet"][data-sheet="compact"] .gw__title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    overflow: hidden;
+  }
+  .gw[data-layout="sheet"][data-sheet="compact"] .gw__metas { display: flex; flex-wrap: nowrap; gap: 2px var(--zg-sp-4); margin-top: 4px; }
+  .gw[data-layout="sheet"][data-sheet="compact"] .gw__dates { display: contents; }
+  .gw[data-layout="sheet"][data-sheet="compact"] .gw__meta { min-width: 0; }
+  .gw[data-layout="sheet"][data-sheet="compact"] .gw__date--memory { flex: none; }
+  .gw[data-layout="sheet"][data-sheet="compact"] .gw__meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gw[data-layout="sheet"][data-sheet="compact"] .gw__date--memory .gw__meta span { overflow: visible; }
+
+  /* INTERMEDIO: + mensaje, autor y álbum (sin mapa ni acciones; el mapa ni se carga) */
+  .gw[data-layout="sheet"][data-sheet="intermediate"] .gw__loc-slot { display: none; }
+  /* INTERMEDIO y EXPANDIDO: el botón pasa a ser un círculo de 44 px arriba a la derecha (su texto sigue disponible para lectores) */
+  .gw[data-layout="sheet"]:not([data-sheet="compact"]) .gw__toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+    width: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .gw[data-layout="sheet"]:not([data-sheet="compact"]) .gw__toggle-txt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .gw[data-layout="sheet"]:not([data-sheet="compact"]) :is(.gw__top, .gw__title) { padding-right: 52px; } /* hueco del botón redondo */
+  /* Con la hoja abierta la foto necesita el espacio de la tira */
+  .gw[data-layout="sheet"]:not([data-sheet="compact"]) .gw__thumbs { display: none; }
+  .gw[data-layout="sheet"] .gw__thumbs { padding-block: var(--zg-sp-1) var(--zg-sp-2); }
+
+
+  /* ── Edición integrada (editor de form.js dentro del panel; estilos de sus campos en panel-edit.css) ───────
+   * Estructura: .gw__edit-pane = zona con scroll (.gw__edit-scroll: cabecera, autor y fecha de subida de solo lectura, campos del
+   * editor) + pie fijo (.gw__edit-foot: Cancelar | Guardar cambios), que nunca tapa campos porque no está encima de ellos sino debajo.
+   * El visor publica --gw-vvh (alto visible) y --gw-kb (lo que tapa el teclado virtual) solo mientras se edita. */
+  .gw__edit-pane {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    animation: gw-edit-in var(--gw-edit-ms, 180ms) var(--zg-ease) both;
+  }
+  .gw__edit-pane[hidden] { display: none; }
+  .gw__edit-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: var(--gw-story-pad);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--zg-border) transparent;
+  }
+  .gw__edit-title { margin: 0 0 var(--zg-sp-3); font-family: var(--zg-font-display); font-size: 1.375rem; font-weight: 600; line-height: 1.2; }
+  .gw__edit-title em { font-style: italic; color: var(--zg-purple); }
+  .gw__edit-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px var(--zg-sp-4);
+    margin: 0 0 var(--zg-sp-4);
+    padding-bottom: 14px;
+    border-bottom: var(--zg-line);
+  }
+  .gw__edit-author { margin: 0; }
+  .gw__edit-foot { flex: none; --pe-pad-x: var(--gw-story-pad); }
+  @keyframes gw-edit-in { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+  .gw__story-scroll.is-back { animation: gw-edit-in var(--gw-edit-ms, 180ms) var(--zg-ease) both; }
+
+  /* Hoja (móvil) en edición: sin asa de arrastre, tope de alto = lo visible, pie con área segura; el teclado empuja la hoja hacia arriba */
+  .gw[data-layout="sheet"][data-edit] .gw__body { padding-bottom: var(--gw-kb, 0px); }
+  .gw[data-layout="sheet"][data-edit] .gw__story {
+    padding-bottom: 0;
+    max-height: calc(var(--gw-vvh, 100vh) - var(--gw-bar-h) - var(--zg-safe-top) - 140px);
+    max-height: calc(var(--gw-vvh, 100dvh) - var(--gw-bar-h) - var(--zg-safe-top) - 140px);
+  }
+  .gw[data-layout="sheet"][data-edit] .gw__grab { display: none; }
+  .gw[data-layout="sheet"][data-edit] .gw__edit-scroll { padding: var(--zg-sp-4) var(--zg-sp-4) var(--zg-sp-3); }
+  .gw[data-layout="sheet"][data-edit] .gw__edit-foot { --pe-pad-x: var(--zg-sp-4); --pe-pad-bottom: calc(8px + var(--zg-safe-bottom)); }
+  .gw[data-layout="sheet"][data-edit][data-kb] .gw__edit-foot { --pe-pad-bottom: 8px; }
+  /* Con el teclado abierto la hoja ocupa todo lo visible bajo la cabecera: la foto se aparta hasta que se cierre */
+  .gw[data-layout="sheet"][data-edit][data-kb] :is(.gw__stage, .gw__thumbs) { display: none; }
+  .gw[data-layout="sheet"][data-edit][data-kb] .gw__story { max-height: calc(var(--gw-vvh, 100%) - var(--gw-bar-h) - var(--zg-safe-top)); }
+
+  /* ── Menú de acciones ───────────────────────────────────────────────────────────────────── */
+  .gw__menu-wrap { position: relative; }
+  .gw__menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 5;
+    display: grid;
+    min-width: 232px;
+    padding: 6px;
+    border-radius: 14px;
+    background: var(--zg-white);
+    color: var(--zg-ink);
+    box-shadow: var(--zg-shadow-2);
+  }
+  .gw__menu-item {
+    display: flex;
+    align-items: center;
+    gap: var(--zg-sp-3);
+    min-height: 44px;
+    padding: 0 var(--zg-sp-3);
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    font-size: 0.875rem;
+    text-align: left;
+    color: var(--zg-ink);
+    cursor: pointer;
+  }
+  .gw__menu-item:hover,
+  .gw__menu-item:focus-visible { background: var(--zg-lavender); }
+  .gw__menu-item:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: -2px; }
+  .gw__menu-item .zg-icon { width: 18px; height: 18px; color: var(--zg-purple); }
+  .gw__menu-item.is-danger,
+  .gw__menu-item.is-danger .zg-icon { color: var(--gw-danger); }
+  .gw__menu-sep { height: 1px; margin: 4px 6px; background: var(--zg-border); }
+
+  /* ── Modos ──────────────────────────────────────────────────────────────────────────────── */
+  .gw[data-mode="calm"] .gw__body,
+  .gw[data-mode="revive"] .gw__body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .gw[data-mode="calm"] :is(.gw__story, .gw__thumbs),
+  .gw[data-mode="revive"] :is(.gw__story, .gw__thumbs, .gw__nav) { display: none; }
+  .gw[data-mode="calm"] .gw__bar-side--end,
+  .gw[data-mode="revive"] .gw__bar-side { visibility: hidden; }
+  .gw[data-mode="calm"] .gw__pos-live,
+  .gw[data-mode="revive"] .gw__pos-live { color: var(--gw-soft); }
+  .gw[data-mode="revive"] .gw__slide { transition-timing-function: ease-in-out; }
+
+  /* Revive un recuerdo: controles en su propia franja (nunca sobre la foto) */
+  .gw__rv {
+    display: grid;
+    justify-items: center;
+    gap: var(--zg-sp-3);
+    padding: var(--zg-sp-2) var(--zg-sp-4) calc(var(--zg-sp-4) + var(--zg-safe-bottom));
+  }
+  .gw__rv-prog {
+    width: min(420px, 82%);
+    height: 3px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--gw-line);
+  }
+  .gw__rv-fill {
+    display: block;
+    height: 100%;
+    background: var(--zg-pink);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .gw__rv-prog:is([data-state="run"], [data-state="paused"]) .gw__rv-fill { animation: gw-prog var(--gw-revive-ms, 7s) linear forwards; }
+  .gw__rv-prog[data-state="paused"] .gw__rv-fill { animation-play-state: paused; }
+  @keyframes gw-prog { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .gw__rv-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--zg-sp-3); }
+  .gw__rv-btn { border: 1px solid var(--gw-line); background: var(--gw-surface); }
+  .gw__rv-btn:hover { background: var(--gw-surface-hover); }
+  .gw__rv-btn:disabled { opacity: 0.3; cursor: default; }
+  .gw__rv-btn .zg-icon { width: 20px; height: 20px; }
+  .gw__rv-btn--main { width: 56px; height: 56px; border-color: transparent; background: var(--zg-white); color: var(--zg-ink); }
+  .gw__rv-btn--main:hover { background: var(--zg-lavender); }
+  .gw__rv-btn--main .zg-icon { width: 22px; height: 22px; }
+  .gw__rv-exit {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--zg-sp-2);
+    min-height: 44px;
+    padding: 0 var(--zg-sp-4);
+    border: 1px solid var(--gw-line);
+    border-radius: 999px;
+    background: none;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--gw-ink);
+    cursor: pointer;
+  }
+  .gw__rv-exit:hover { background: var(--gw-surface); }
+  /* En pantallas anchas «Salir» queda a la derecha sin descentrar Anterior / Pausa / Siguiente */
+  @media (min-width: 640px) {
+    .gw__rv-exit { position: absolute; top: 50%; left: calc(100% + var(--zg-sp-5)); translate: 0 -50%; }
+  }
+  .gw__rv-exit .zg-icon { width: 18px; height: 18px; }
+
+  /* Táctil con diseño de dos zonas (tableta, teléfono apaisado): «Del lugar» y «Editar» también llegan a 44 px (con ratón se mantienen los 36–40 px documentados) */
+  @media (pointer: coarse) {
+    .gw[data-layout="wide"] :is(.gw__edit, .gw__place-link, .gw__top.has-acts) { min-height: 44px; }
+    .gw[data-layout="wide"] :is(.gw__edit, .gw__place-link) { min-width: 44px; }
+  }
+
+  /* Movimiento reducido: sin entrada animada, sin barra de progreso animada (los cambios son cortes) */
+  @media (prefers-reduced-motion: reduce) {
+    .gw[open] { animation: none; }
+    .gw__rv-prog { display: none; }
+    .gw :is(.gw__edit-pane, .gw__story-scroll.is-back, .gw__saved) { animation: none; }
+  }
+  html[data-motion="reduce"] .gw[open] { animation: none; }
+  html[data-motion="reduce"] .gw__rv-prog { display: none; }
+  html[data-motion="reduce"] .gw :is(.gw__edit-pane, .gw__story-scroll.is-back, .gw__saved) { animation: none; }
+}

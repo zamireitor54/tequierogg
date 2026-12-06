@@ -1,0 +1,77 @@
+/* Experiencias especiales — lista (archivo de sorpresas). Reutiliza .zg-row / .zg-list del sistema; aquí solo lo propio del módulo. */
+@layer views {
+  .ex-list { display: grid; gap: var(--zg-section-gap); }
+  .ex-tag {
+    display: inline-block;
+    margin-inline-start: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--zg-lavender);
+    color: var(--zg-purple-deep);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+    vertical-align: 2px;
+  }
+  .ex-test { margin-top: var(--zg-sp-2); }
+  .ex-problem { margin: 0; padding: 10px 14px; border-radius: var(--zg-r-control); background: var(--zg-rose); color: var(--zg-ink); font-size: var(--zg-fs-small); line-height: 1.5; }
+  .ex-row[aria-busy="true"] { opacity: 0.6; cursor: progress; }
+
+  /* «Una carta para ti ♡» en Inicio (app/experiences/home-banner.js): compacta, debajo del saludo; en teléfono el botón ocupa su propia fila. */
+  .home-letter {
+    --nx-ivory: #FCF6E9;
+    --nx-cherry: #B92E43;
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "mark body" "act act" "note note";
+    align-items: center;
+    gap: 10px 14px;
+    padding: 14px var(--zg-sp-4);
+    border: 1px solid color-mix(in srgb, var(--zg-purple) 24%, var(--zg-white));
+    border-radius: 20px;
+    background: linear-gradient(135deg, var(--nx-ivory), var(--zg-white) 72%);
+    color: var(--zg-ink);
+    box-shadow: 0 10px 24px -20px rgb(89 49 139 / 0.55);
+    overflow: clip;
+  }
+  .home-letter[hidden] { display: none; }
+  /* Sobre pequeño con su cinta */
+  .home-letter__mark {
+    grid-area: mark;
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 52px;
+    block-size: 42px;
+    border: 1px solid color-mix(in srgb, var(--zg-purple) 20%, var(--zg-white));
+    border-radius: 8px;
+    background: var(--nx-ivory);
+    color: var(--zg-purple-deep);
+    box-shadow: 0 6px 12px -9px rgb(25 21 31 / 0.5);
+    rotate: -4deg;
+  }
+  .home-letter__mark .zg-icon { inline-size: 26px; block-size: 26px; }
+  .home-letter__mark::after { content: ""; position: absolute; inset-block: -1px; inset-inline-end: 8px; inline-size: 5px; background: var(--nx-cherry); opacity: 0.92; }
+  .home-letter__body { grid-area: body; display: grid; gap: 3px; min-inline-size: 0; }
+  .home-letter__t { margin: 0; font-family: var(--zg-font-display); font-size: 1.1875rem; font-weight: 600; line-height: 1.25; color: var(--zg-purple-deep); text-wrap: balance; }
+  .home-letter__line { margin: 0; font-size: 0.8125rem; line-height: 1.45; color: var(--zg-muted-strong); font-variant-numeric: tabular-nums; }
+  .home-letter__line.is-problem { color: var(--nx-cherry); }
+  .home-letter__bar { block-size: 4px; max-inline-size: 360px; margin-block-start: 3px; border-radius: 999px; background: var(--zg-lavender); overflow: hidden; }
+  .home-letter__bar[hidden] { display: none; }
+  .home-letter__bar span { display: block; block-size: 100%; background: var(--zg-purple); transform-origin: left center; }
+  .home-letter__act { grid-area: act; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+  .home-letter__cta { flex: 1 1 auto; min-block-size: 46px; padding-inline: 22px; }
+  .home-letter__link { min-block-size: 44px; padding: 0 4px; border: 0; background: none; color: var(--zg-purple); font: 600 0.875rem/1.3 var(--zg-font-ui); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; cursor: pointer; }
+  .home-letter__link:hover { color: var(--zg-purple-deep); }
+  .home-letter__link[hidden] { display: none; }
+  .home-letter__preview { grid-area: note; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin: -4px 0 -8px; font-size: 0.6875rem; color: var(--zg-muted-strong); }
+  .home-letter__reset { font-size: 0.75rem; }
+  @media (min-width: 600px) {
+    .home-letter { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "mark body act" "note note note"; column-gap: 18px; padding: 14px 20px; }
+    .home-letter__act { justify-content: flex-end; }
+    .home-letter__cta { flex: 0 0 auto; }
+    .home-letter__preview { margin-block-start: -6px; padding-inline-start: 70px; }
+  }
+  @media (min-width: 768px) { .home-bento > .home-letter { grid-column: 1 / -1; } }
+}

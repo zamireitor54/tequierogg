@@ -1,0 +1,172 @@
+/* Cuadernos 2.0 — armazón. Todo dentro de @layer views; tokens de app/design-system/tokens.css (nada de valores sueltos de color).
+ * Pantalla completa sobre la vista actual (<dialog> modal). Escritorio (≥ 820 px): lista a la izquierda, lector/editor a la derecha.
+ * Móvil: tres etapas (libretas → lista → nota) a pantalla completa; el CSS y overlay.js comparten el mismo punto de corte (820 px). */
+@layer views {
+  .nb {
+    --nb-pad: 16px;
+    --nb-top-h: 60px;
+    --nb-r: 18px;
+    box-sizing: border-box;
+    position: fixed;
+    inset: var(--nb-vvt, 0px) 0 auto 0;
+    width: 100%;
+    max-width: none;
+    height: 100vh;
+    height: var(--nb-vvh, 100dvh);
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--zg-bg);
+    color: var(--zg-ink);
+    font-family: var(--zg-font-ui);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  .nb[open] { display: block; animation: nb-in var(--zg-dur) var(--zg-ease) both; }
+  .nb::backdrop { background: var(--zg-bg); }
+  html:has(dialog.nb[open]) { scrollbar-gutter: auto; } /* sin franja clara junto al panel (la página de atrás no se ve ni se mueve) */
+  .nb [hidden] { display: none; }
+  .nb .zg-icon { flex: none; width: 20px; height: 20px; }
+  .nb-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  @keyframes nb-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* Identidad de cada libreta: portada, lomo, trazo de la ilustración, cinta y acento (el rosa solo en detalles; el texto usa tonos con contraste). */
+  .nb [data-nb="general"], .nb[data-nb="general"] {
+    --nb-cover: var(--zg-lavender);
+    --nb-on-cover: var(--zg-purple-deep);
+    --nb-spine: var(--zg-purple);
+    --nb-stroke: var(--zg-purple);
+    --nb-ribbon: var(--zg-pink);
+    --nb-accent: var(--zg-purple);
+    --nb-accent-ink: var(--zg-purple-deep);
+    --nb-tint: var(--zg-lavender-soft);
+    --nb-tint-strong: var(--zg-lavender);
+  }
+  .nb [data-nb="geral"], .nb[data-nb="geral"] {
+    --nb-cover: var(--zg-rose);
+    --nb-on-cover: var(--zg-ink);
+    --nb-spine: var(--zg-pink);
+    --nb-stroke: color-mix(in srgb, var(--zg-pink) 82%, var(--zg-purple-deep));
+    --nb-ribbon: var(--zg-purple);
+    --nb-accent: var(--zg-pink);
+    --nb-accent-ink: color-mix(in srgb, var(--zg-pink) 40%, var(--zg-purple-deep));
+    --nb-tint: color-mix(in srgb, var(--zg-rose) 62%, var(--zg-white));
+    --nb-tint-strong: var(--zg-rose);
+  }
+  .nb [data-nb="zamir"], .nb[data-nb="zamir"] {
+    --nb-cover: var(--zg-purple-deep);
+    --nb-on-cover: var(--zg-white);
+    --nb-spine: var(--zg-ink);
+    --nb-stroke: var(--zg-lavender);
+    --nb-ribbon: var(--zg-pink);
+    --nb-accent: var(--zg-purple-deep);
+    --nb-accent-ink: var(--zg-purple-deep);
+    --nb-tint: var(--zg-lavender-soft);
+    --nb-tint-strong: var(--zg-lavender);
+  }
+  .nb-frame:not([data-nb]) {
+    --nb-accent: var(--zg-purple);
+    --nb-accent-ink: var(--zg-purple-deep);
+    --nb-tint: var(--zg-lavender-soft);
+    --nb-tint-strong: var(--zg-lavender);
+  }
+
+  /* ── Estructura ── */
+  .nb-frame {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: 100%;
+    max-width: 1500px;
+    height: 100%;
+    margin-inline: auto;
+    padding: var(--zg-safe-top) calc(var(--nb-pad) + var(--zg-safe-right)) 0 calc(var(--nb-pad) + var(--zg-safe-left));
+    position: relative;
+  }
+
+  .nb-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--nb-top-h);
+    padding-block: 8px;
+  }
+  .nb-top__text { flex: 1; min-width: 0; }
+  .nb-top__title {
+    margin: 0;
+    font-family: var(--zg-font-display);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--zg-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nb-top__title:focus { outline: none; }
+  .nb-top__title:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: 4px; border-radius: 6px; }
+  .nb-top__sub { margin: 2px 0 0; font-size: var(--zg-fs-small); line-height: 1.3; color: var(--zg-muted-strong); }
+  .nb-iconbtn {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--zg-r-control);
+    color: var(--zg-ink);
+    transition: background-color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .nb-iconbtn:hover { background: var(--zg-lavender); }
+  .nb-iconbtn .zg-icon { width: 22px; height: 22px; }
+  .nb-top__back { margin-inline-start: -8px; }
+  .nb-top__close { margin-inline-end: -8px; }
+
+  .nb-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    gap: 0;
+  }
+  .nb-side { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 14px; }
+  .nb-main { min-height: 0; min-width: 0; overflow: hidden; }
+
+  /* ── Móvil: una etapa a la vez ── */
+  @media (max-width: 819.98px) {
+    .nb-frame[data-stage="books"] .nb-listpane,
+    .nb-frame[data-stage="books"] .nb-main { display: none; }
+    .nb-frame[data-stage="list"] .nb-books,
+    .nb-frame[data-stage="list"] .nb-gate-slot,
+    .nb-frame[data-stage="list"] .nb-main { display: none; }
+    .nb-frame[data-stage="note"] .nb-side { display: none; }
+    .nb-frame[data-stage="note"] { padding-inline: 0; }
+    .nb-frame[data-stage="note"] .nb-top { padding-inline: calc(var(--nb-pad) + var(--zg-safe-left)) calc(var(--nb-pad) + var(--zg-safe-right)); }
+    .nb-frame[data-stage="books"] .nb-body,
+    .nb-frame[data-stage="list"] .nb-body { padding-bottom: 0; }
+    .nb-frame[data-stage="books"] .nb-side { overflow-y: auto; padding-bottom: calc(24px + var(--zg-safe-bottom)); }
+    .nb-frame[data-stage="list"] .nb-top__title,
+    .nb-frame[data-stage="note"] .nb-top__title { font-size: 22px; }
+    .nb-frame[data-stage="list"] .nb-listpane,
+    .nb-frame[data-stage="books"] .nb-books { animation: nb-in var(--zg-dur) var(--zg-ease) both; }
+  }
+
+  /* ── Escritorio: dos paneles ── */
+  @media (min-width: 820px) {
+    .nb { --nb-pad: 24px; --nb-top-h: 92px; }
+    .nb-top { padding-block: 20px 12px; }
+    .nb-top__title { font-size: 30px; }
+    .nb-top__sub { font-size: 13px; }
+    .nb-top__back { display: none; }
+    .nb-body {
+      grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+      gap: clamp(20px, 2.4vw, 40px);
+      padding-bottom: clamp(16px, 2.4vh, 28px);
+    }
+    .nb-gate-slot { display: none; }
+  }
+  @media (min-width: 1200px) {
+    .nb { --nb-pad: clamp(32px, 4vw, 56px); }
+    .nb-body { grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); }
+  }
+}

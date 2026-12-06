@@ -1,0 +1,37 @@
+/* ZAMGE 2.0 · Utilidades (última capa: gana a todo lo anterior sin !important) */
+@layer utilities {
+  [hidden] { display: none; }
+
+  .zg-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .zg-muted { color: var(--zg-muted); }
+  .zg-nowrap { white-space: nowrap; }
+
+  /* Movimiento reducido: preferencia del sistema o ajuste manual (Más → Configuración) */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms;
+      animation-iteration-count: 1;
+      transition-duration: 0.001ms;
+      scroll-behavior: auto;
+    }
+  }
+  html[data-motion="reduce"] *,
+  html[data-motion="reduce"] *::before,
+  html[data-motion="reduce"] *::after {
+    animation-duration: 0.001ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.001ms;
+    scroll-behavior: auto;
+  }
+}

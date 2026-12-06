@@ -1,0 +1,173 @@
+/* Cuadernos 2.0 — la hoja: lector y editor (ancho de lectura cómodo, saltos de línea y emojis tal cual), acciones, error y aviso. */
+@layer views {
+  .nb-sheet {
+    --nb-gut: 28px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    max-inline-size: 780px;
+    block-size: 100%;
+    min-block-size: 0;
+    margin-inline: auto;
+    border: 1px solid var(--zg-border);
+    border-radius: 22px;
+    background: var(--zg-white);
+    box-shadow: var(--zg-shadow-1);
+    overflow: hidden;
+    animation: nb-sheet-in var(--zg-dur) var(--zg-ease) both;
+  }
+  .nb-sheet::before { content: ''; position: absolute; inset: 0 auto 0 0; inline-size: 8px; background: var(--nb-spine); }
+  .nb-sheet:focus-within { border-color: color-mix(in srgb, var(--nb-accent) 45%, var(--zg-border)); }
+  @keyframes nb-sheet-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .nb-sheet__head { flex: none; padding: 26px var(--nb-gut) 10px calc(var(--nb-gut) + 8px); }
+  .nb-sheet__book { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--nb-accent-ink); }
+  .nb-sheet__date { margin: 0; font-size: clamp(22px, 2.4vw, 30px); font-style: italic; font-weight: 600; line-height: 1.2; color: var(--zg-ink); }
+  .nb-sheet__date:focus { outline: none; }
+  .nb-sheet__date:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: 4px; border-radius: 6px; }
+  .nb-sheet__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 0; }
+  .nb-sheet__time { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--zg-muted-strong); }
+  .nb-sheet__time .zg-icon { width: 14px; height: 14px; }
+
+  .nb-sheet { --nb-fs: clamp(16px, 0.95rem + 0.3vw, 18px); --nb-lh: calc(var(--nb-fs) * 1.85); --nb-rule: color-mix(in srgb, var(--nb-accent) 12%, transparent); }
+  /* Renglones de cuaderno: cubren toda la hoja y se desplazan con el texto (background-attachment: local). */
+  .nb-sheet__scroll {
+    flex: 1;
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px var(--nb-gut) 24px calc(var(--nb-gut) + 8px);
+    background: linear-gradient(to bottom, transparent calc(var(--nb-lh) - 1px), var(--nb-rule) calc(var(--nb-lh) - 1px)) 0 8px / 100% var(--nb-lh) repeat-y local;
+  }
+  .nb-text {
+    max-inline-size: 64ch;
+    margin: 0;
+    font-size: var(--nb-fs);
+    line-height: var(--nb-lh);
+    color: var(--zg-ink);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .nb-sheet__actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px var(--nb-gut) calc(18px + var(--zg-safe-bottom)) calc(var(--nb-gut) + 8px);
+    border-top: 1px solid var(--zg-border);
+    background: var(--zg-white);
+  }
+  .nb-sheet__actions--note { justify-content: flex-start; }
+  .nb-hint { margin: 0; font-size: 13px; color: var(--zg-muted-strong); }
+
+  .nb-formerr {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex: none;
+    margin: 0 var(--nb-gut) 12px calc(var(--nb-gut) + 8px);
+    padding: 11px 14px;
+    border-radius: var(--zg-r-control);
+    background: var(--zg-rose);
+    color: var(--zg-ink);
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  .nb-formerr .zg-icon { margin-top: 1px; color: var(--zg-danger); }
+
+  /* ── Editor ── */
+  .nb-sheet--edit { box-shadow: var(--zg-shadow-1), 0 0 0 0 transparent; }
+  .nb-sheet--edit:focus-within { box-shadow: 0 0 0 3px var(--zg-purple-tint), var(--zg-shadow-1); border-color: var(--zg-purple); }
+  .nb-sheet__scroll--edit { display: flex; flex-direction: column; padding-bottom: 12px; }
+  .nb-editor {
+    flex: 1;
+    inline-size: 100%;
+    max-inline-size: 64ch;
+    min-block-size: 200px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-family: var(--zg-font-ui);
+    font-size: var(--nb-fs);
+    line-height: var(--nb-lh);
+    color: var(--zg-ink);
+    resize: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .nb-editor:focus { outline: none; }
+  .nb-editor::placeholder { color: var(--zg-muted-strong); opacity: 0.8; }
+  .nb-sheet__actions--edit .nb-counter { margin-inline-end: auto; font-size: 12.5px; color: var(--zg-muted-strong); }
+  .nb-counter:empty { display: none; }
+  .nb-act-save.is-busy { opacity: 0.8; }
+
+  /* ── Aviso breve (guardado, eliminado…) ── */
+  .nb-toast {
+    position: absolute;
+    inset-inline: 16px;
+    inset-block-end: calc(20px + var(--zg-safe-bottom));
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    inline-size: fit-content;
+    max-inline-size: min(440px, calc(100% - 32px));
+    margin-inline: auto;
+    padding: 11px 18px;
+    border-radius: 999px;
+    background: var(--zg-ink);
+    color: var(--zg-white);
+    font-size: 13.5px;
+    line-height: 1.35;
+    box-shadow: var(--zg-shadow-2);
+    animation: nb-toast-in var(--zg-dur) var(--zg-ease) both;
+    pointer-events: none;
+  }
+  .nb-toast[data-kind="warn"] { background: var(--zg-purple-deep); }
+  .nb-toast .zg-icon { width: 18px; height: 18px; }
+  @keyframes nb-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (max-width: 819.98px) {
+    .nb-frame[data-stage="list"] .nb-toast { inset-block-end: calc(88px + var(--zg-safe-bottom)); }
+  }
+
+  /* ── Móvil: la hoja ocupa toda la pantalla ── */
+  @media (max-width: 819.98px) {
+    .nb-sheet { --nb-gut: 20px; max-inline-size: none; border-width: 1px 0 0; border-radius: 0; box-shadow: none; }
+    .nb-sheet__head { padding-top: 20px; }
+    .nb-sheet__actions { gap: 8px; }
+    .nb-sheet__actions .nb-btn { flex: 1; padding-inline: 14px; }
+    /* El contador va en su propia línea: con él en la misma fila, «Guardar cambios» se salía por la derecha a 390 px. */
+    .nb-sheet__actions--edit { flex-wrap: wrap; }
+    .nb-sheet__actions--edit .nb-counter { flex: 0 0 100%; margin-inline-end: 0; }
+    .nb-sheet__actions--edit .nb-btn { flex: 1 1 0; min-inline-size: 0; }
+    .nb-sheet--edit:focus-within { box-shadow: none; border-color: var(--zg-border); }
+    .nb-sheet__scroll--edit { padding-top: 4px; }
+  }
+  @media (max-width: 359.98px) {
+    .nb-sheet { --nb-gut: 16px; }
+  }
+  @media (min-width: 820px) {
+    .nb-sheet { --nb-gut: clamp(32px, 3vw, 48px); }
+    .nb-main { padding-inline-end: 2px; }
+    .nb-sheet__head { padding-top: 30px; }
+  }
+
+  /* ── Movimiento reducido ── */
+  @media (prefers-reduced-motion: reduce) {
+    .nb[open], .nb-sheet, .nb-toast, .nb-frame[data-stage] .nb-listpane, .nb-frame[data-stage] .nb-books { animation: none; }
+    .nb-book, .nb-note, .nb-new, .nb-btn, .nb-search { transition: none; }
+  }
+  html[data-motion="reduce"] .nb[open],
+  html[data-motion="reduce"] .nb-sheet,
+  html[data-motion="reduce"] .nb-toast,
+  html[data-motion="reduce"] .nb-frame[data-stage] .nb-listpane,
+  html[data-motion="reduce"] .nb-frame[data-stage] .nb-books { animation: none; }
+  html[data-motion="reduce"] .nb-book,
+  html[data-motion="reduce"] .nb-note,
+  html[data-motion="reduce"] .nb-new,
+  html[data-motion="reduce"] .nb-btn,
+  html[data-motion="reduce"] .nb-search { transition: none; }
+}

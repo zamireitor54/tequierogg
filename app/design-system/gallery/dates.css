@@ -1,0 +1,109 @@
+/* Recuerdos 2.0 — Fechas: «Nuestra historia en el tiempo» (grupos mensuales dentro de sus años).
+ * Todo dentro de @layer views, solo tokens (--zg-*), prefijo gd-. Las posiciones y tamaños las calcula dates-compose.js (px inline);
+ * aquí solo aspecto. Ver docs/gallery-architecture.md §9.2. Sin sombras pesadas, sin animaciones permanentes. */
+@layer views {
+  .gd { --gd-radius: 16px; --gd-photo-r: 10px; position: relative; }
+  @media (max-width: 479px) { .gd { --gd-radius: 14px; --gd-photo-r: 9px; padding-inline: 3px; } }   /* con el margen de la vista: 10–12 px a cada lado */
+
+  /* Identificación secundaria + selector de año (discreto: nada de segunda cabecera gigante) */
+  .gd-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin: 0 0 var(--zg-sp-3); }
+  .gd-kicker { margin: 0; font-family: var(--zg-font-display); font-style: italic; font-weight: 500; font-size: 1.0625rem; line-height: 1.3; color: var(--zg-purple-deep); }
+  .gd-years { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 2px; margin: -2px; }
+  .gd-years::-webkit-scrollbar { display: none; }
+  .gd-yearchip {
+    flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--zg-border); border-radius: 999px; background: var(--zg-white);
+    color: var(--zg-muted-strong); font: 500 0.8125rem/1 var(--zg-font-ui); cursor: pointer; white-space: nowrap;
+  }
+  @media (min-width: 768px) { .gd-yearchip { min-height: 36px; } }
+  .gd-yearchip:hover { border-color: var(--zg-purple); }
+  .gd-yearchip[aria-pressed="true"] { background: var(--zg-lavender); border-color: var(--zg-purple); color: var(--zg-purple-deep); }
+  .gd-yearchip:focus-visible, .gd-photo:focus-visible, .gd-month__go:focus-visible, .gd-more:focus-visible { outline: 3px solid var(--zg-purple); outline-offset: 2px; }
+
+  /* Flujo: los hijos se colocan con transform + tamaño en px (dates-view.js) */
+  .gd-flow { position: relative; width: 100%; }
+  .gd-sentinel { height: 1px; visibility: hidden; pointer-events: none; }
+  .gd-skeleton { position: absolute; left: 0; top: 0; width: 100%; border-radius: var(--gd-radius); background: var(--zg-lavender); opacity: 0.55; pointer-events: none; }
+
+  /* Año: «2026 ─────────────» */
+  .gd-year {
+    position: absolute; left: 0; top: 0; box-sizing: border-box; margin: 0; display: flex; align-items: center; gap: 14px;
+    font-family: var(--zg-font-display); font-weight: 600; font-size: 1.375rem; line-height: 1; color: var(--zg-purple);
+  }
+  .gd-year::after { content: ""; flex: 1; height: 1px; background: var(--zg-border); }
+  @media (min-width: 768px) { .gd-year { font-size: 1.625rem; padding-top: 14px; } }
+
+  /* Mes: superficie propia con identidad estable (lavanda · rosa · blanco con filete) */
+  .gd-month {
+    position: absolute; left: 0; top: 0; box-sizing: border-box; border-radius: var(--gd-radius); background: var(--zg-lavender);
+    container-type: inline-size; container-name: gm; contain: layout style;
+  }
+  .gd-month[data-color="1"] { background: var(--zg-rose); }
+  .gd-month[data-color="2"] { background: var(--zg-white); box-shadow: inset 0 0 0 1px var(--zg-border); }
+  .gd-month.is-pending, .gd-year.is-pending { visibility: hidden; }
+
+  .gd-month__head {
+    position: absolute; left: var(--gd-pad, 12px); right: var(--gd-pad, 12px); top: var(--gd-pad, 12px); height: var(--gd-head, 40px);
+    display: flex; align-items: center; gap: 4px 10px; min-width: 0;
+    z-index: 1;   /* por encima del cuerpo (que cubre toda la tarjeta): «Explorar mes» debe recibir toques y clics reales */
+  }
+  .gd-month__title { margin: 0; min-width: 0; font-family: var(--zg-font-display); font-weight: 600; font-size: 1.0625rem; line-height: 1.15; color: var(--zg-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (min-width: 768px) { .gd-month__title { font-size: 1.25rem; } }
+  .gd-month__count { flex: none; font: 500 0.75rem/1.2 var(--zg-font-ui); color: var(--zg-muted-strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .gd-month__go {
+    position: static; margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none;
+    font: 500 0.75rem/1.2 var(--zg-font-ui); color: var(--zg-purple-deep); cursor: pointer;
+  }
+  .gd-month__go::after { content: ""; position: absolute; inset: 0; border-radius: calc(var(--gd-radius) - 4px); }    /* toda la cabecera es el botón (≥ 44 px en móvil) */
+  .gd-chev { display: inline-flex; width: 16px; height: 16px; }
+  .gd-chev .zg-icon { width: 16px; height: 16px; }
+  /* Bloque estrecho: nombre y cantidad en dos líneas; solo la flecha */
+  @container gm (max-width: 289px) {
+    .gd-month__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; column-gap: 6px; row-gap: 1px; }
+    .gd-month__title { grid-column: 1; grid-row: 1; }
+    .gd-month__count { grid-column: 1; grid-row: 2; }
+    .gd-month__go { grid-column: 2; grid-row: 1 / 3; margin: 0; }
+    .gd-go__txt { display: none; }
+  }
+  /* Bloque muy estrecho (vertical de 3 unidades a 320 px ≈ 108 px): el nombre ocupa su línea entera (nunca «Novie…»); cantidad y flecha debajo */
+  @container gm (max-width: 125px) {
+    .gd-month__head { grid-template-columns: minmax(0, 1fr) auto; }
+    .gd-month__title { grid-column: 1 / 3; grid-row: 1; font-size: 0.9375rem; }
+    .gd-month__count { grid-column: 1; grid-row: 2; }
+    .gd-month__go { grid-column: 2; grid-row: 2; }
+  }
+  /* Destacado a todo el ancho en un teléfono de 320 px (≈ 298 px): solo la flecha, para que el nombre del mes no se corte */
+  @container gm (min-width: 290px) and (max-width: 322px) {
+    .gd-go__txt { display: none; }
+  }
+
+  .gd-month__body { position: absolute; inset: 0; }
+  .gd-photo {
+    position: absolute; display: block; box-sizing: border-box; overflow: hidden; border-radius: var(--gd-photo-r);
+    background: color-mix(in srgb, var(--zg-lavender) 70%, var(--zg-white)); color: var(--zg-white);
+  }
+  .gd-month[data-color="0"] .gd-photo { background: color-mix(in srgb, var(--zg-lavender) 55%, var(--zg-white)); }
+  .gd-photo__img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; opacity: 0; transition: opacity var(--zg-dur-slow, 0.25s) var(--zg-ease, ease); }
+  .gd-photo__img.is-loaded { opacity: 1; }
+  .gd-photo.is-broken { background: var(--zg-lavender); }
+  @media (prefers-reduced-motion: reduce) { .gd-photo__img { transition: none; } }
+  /* Lugar: etiqueta mínima (mes y año ya están en el grupo); solo si la foto es lo bastante grande */
+  .gd-photo__tag {
+    position: absolute; left: 6px; bottom: 6px; display: none; max-width: calc(100% - 12px); height: 20px; padding: 0 8px; border-radius: 10px;
+    background: rgb(25 21 31 / 0.72); font: 500 11px/20px var(--zg-font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+  }
+  .gd-photo[data-tag] .gd-photo__tag { display: block; }
+  /* «+N»: la última foto representativa lleva el número de recuerdos que faltan; pulsarlo abre el mes completo */
+  .gd-more {
+    position: absolute; display: grid; place-items: center; box-sizing: border-box; margin: 0; padding: 0; border: 0; border-radius: var(--gd-photo-r);
+    background: rgb(25 21 31 / 0.6); color: var(--zg-white); font: 600 1.125rem/1 var(--zg-font-ui); cursor: pointer;
+  }
+  .gd-more--in { inset: 0; pointer-events: none; }
+
+  /* Mes de una sola foto horizontal en móvil: foto a la izquierda, información a la derecha */
+  .gd-month[data-kind="strip"] .gd-month__head {
+    top: var(--gd-pad, 9px); bottom: var(--gd-pad, 9px); height: auto; left: var(--gd-strip, 50%); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
+  }
+  .gd-month[data-kind="strip"] .gd-month__go { margin: 4px 0 0; }
+  .gd-month[data-kind="strip"] .gd-month__go::after { inset: -2px -4px; }
+  .gd-month[data-kind="strip"] .gd-go__txt { display: inline; }
+}

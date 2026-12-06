@@ -1,0 +1,101 @@
+/* La carta con voz según la pantalla. Base (teléfono en vertical): 05-narrated.css. Las mismas condiciones decide app/experiences/page-budget.js. */
+@layer views {
+  @media (max-width: 359px) { .ex-stage--carta .ex-badge { padding-inline: 6px; font-size: 0.5625rem; } }
+  /* Teléfonos pequeños: los controles se compactan y «Escuchar» queda en su icono (conserva su nombre). */
+  @media (max-width: 479px) {
+    .nx { gap: 6px; }
+    .nx-controls { padding: 0 10px 6px; border-radius: 18px; }
+    .nx-row--main { gap: 14px; }
+    .nx-play { inline-size: 64px; min-inline-size: 64px; min-block-size: 50px; padding: 0; }
+    .nx-play__label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .nx-play .ex-i svg { inline-size: 26px; block-size: 26px; }
+    .ex-stage--carta .nx-close { padding-inline: 8px 12px; }
+  }
+  @media (max-width: 599px) and (max-height: 700px) {
+    .nx-main { gap: 8px; }
+    .nx-stage { flex-basis: clamp(118px, 25dvh, 190px); min-block-size: 108px; }
+    .nx-paper__head { padding-block-start: 8px; }
+    .nx-paper__to { font-size: 1.35rem; }
+    .nx-paper__head::after { block-size: 4px; }
+    .nx-text { line-height: 1.5; }
+    .nx-para { margin-block-end: 0.6em; }
+  }
+  /* Tableta en vertical (o ventana mediana): una columna, fotos más altas y la hoja centrada. */
+  @media (min-width: 600px) {
+    .nx-stage { flex-basis: clamp(200px, 35dvh, 400px); }
+    .nx-main { gap: 14px; }
+    .nx-paper { --nx-pad: 32px; max-inline-size: 640px; }
+    .nx-text { font-size: 1.25rem; line-height: 1.62; }
+  }
+  /* Tableta apaisada: fotos a un lado y la carta al otro, solo si caben cómodas. */
+  @media (min-width: 860px) and (max-width: 999px) and (orientation: landscape) and (min-height: 561px) {
+    .nx-main { flex-direction: row; align-items: center; gap: 22px; }
+    .nx-stage { flex: 0 0 40%; align-self: stretch; }
+    .nx-set:not([data-layout="collage"]) { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); }
+    .nx-paper { flex: 1 1 0; max-block-size: 100%; }
+    .nx--solo .nx-paper { flex: 0 1 640px; margin-inline: auto; }
+  }
+  /* Escritorio: tres columnas que cambian según la composición; la hoja mantiene su ancho (el texto no se recoloca) y se desliza a su sitio. */
+  @media (min-width: 1000px) and (min-height: 561px) {
+    .ex-stage--carta .ex-bar { padding-inline: calc(24px + var(--zg-safe-left)) calc(24px + var(--zg-safe-right)); }
+    .ex-stage--carta .nx-menu { inset-inline-end: calc(24px + var(--zg-safe-right)); }
+    .ex-stage[data-stage="reader"] .ex-scene { padding: 8px calc(clamp(24px, 3vw, 40px) + var(--zg-safe-right)) calc(14px + var(--zg-safe-bottom)) calc(clamp(24px, 3vw, 40px) + var(--zg-safe-left)); }
+    .nx { gap: 14px; }
+    .nx-main, .nx-set { --nx-pw: clamp(480px, 40vw, 640px); --nx-cols: minmax(0, 1fr) var(--nx-pw) minmax(0, 1fr); }
+    .nx-main[data-comp="foto-izq"], .nx-set[data-comp="foto-izq"] { --nx-cols: minmax(0, 1.3fr) var(--nx-pw) minmax(0, 0.35fr); }
+    .nx-main[data-comp="foto-der"], .nx-set[data-comp="foto-der"] { --nx-cols: minmax(0, 0.35fr) var(--nx-pw) minmax(0, 1.3fr); }
+    .nx-main[data-comp="gran-izq"], .nx-set[data-comp="gran-izq"] { --nx-cols: minmax(0, 1fr) var(--nx-pw); }
+    .nx-main[data-comp="gran-der"], .nx-set[data-comp="gran-der"] { --nx-cols: var(--nx-pw) minmax(0, 1fr); }
+    .nx-main { display: grid; grid-template-columns: var(--nx-cols); grid-template-rows: minmax(0, 1fr); align-items: center; column-gap: 28px; }
+    .nx-stage { position: absolute; inset: 0; min-block-size: 0; pointer-events: none; }
+    .nx-set.nx-set { grid-auto-flow: row; grid-template-columns: var(--nx-cols); grid-template-rows: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; column-gap: 28px; row-gap: 10px; }
+    .nx-set .nx-slot[data-slot="a"] { grid-column: 1; grid-row: 1 / 3; }
+    .nx-set .nx-slot[data-slot="b"] { grid-column: 3; grid-row: 1 / 3; }
+    .nx-set[data-layout="collage"][data-count="3"] .nx-slot[data-slot="b"] { grid-column: 3; grid-row: 1; }
+    .nx-set[data-layout="collage"][data-count="3"] .nx-slot[data-slot="c"] { grid-column: 3; grid-row: 2; }
+    .nx-set[data-layout="collage"][data-count="4"] .nx-slot[data-slot="a"] { grid-row: 1; }
+    .nx-set[data-layout="collage"][data-count="4"] .nx-slot[data-slot="b"] { grid-row: 1; }
+    .nx-set[data-layout="collage"][data-count="4"] .nx-slot[data-slot="c"] { grid-column: 1; grid-row: 2; }
+    .nx-set[data-layout="collage"][data-count="4"] .nx-slot[data-slot="d"] { grid-column: 3; grid-row: 2; }
+    /* Una foto (o dos juntas) a un lado: como dos polaroids, un poco desplazadas. */
+    .nx-set[data-comp="foto-izq"] .nx-slot { grid-column: 1; }
+    .nx-set[data-comp="foto-der"] .nx-slot { grid-column: 3; }
+    .nx-set[data-comp^="foto-"][data-count="2"] .nx-slot[data-slot="a"] { grid-row: 1; }
+    .nx-set[data-comp^="foto-"][data-count="2"] .nx-slot[data-slot="b"] { grid-row: 2; }
+    .nx-set[data-comp^="foto-"][data-count="2"] .nx-slot[data-slot="a"] .nx-pic { translate: -5% 0; }
+    .nx-set[data-comp^="foto-"][data-count="2"] .nx-slot[data-slot="b"] .nx-pic { translate: 5% 0; }
+    /* Protagonista: la foto ocupa lo que deja la hoja. */
+    .nx-set[data-comp="gran-izq"] .nx-slot { grid-column: 1; grid-row: 1 / 3; }
+    .nx-set[data-comp="gran-der"] .nx-slot { grid-column: 2; grid-row: 1 / 3; }
+    .nx-set .nx-orn { grid-column: 1; grid-row: 1 / 3; }
+    .nx-set[data-side="der"] .nx-orn { grid-column: 3; }
+    .nx-paper { --nx-pad: 42px; grid-column: 2; grid-row: 1; max-inline-size: none; max-block-size: 100%; }
+    .nx-main[data-comp="gran-izq"] .nx-paper { grid-column: 2; }
+    .nx-main[data-comp="gran-der"] .nx-paper { grid-column: 1; }
+    .nx-paper__head { padding-block-start: 20px; }
+    .nx-sheet { padding-block: 12px 10px; }
+    .nx-text { font-size: clamp(1.25rem, 0.55rem + 0.85vw, 1.5rem); line-height: 1.66; }
+    .nx--solo .nx-main { display: flex; }
+    .nx--solo .nx-paper { max-inline-size: 680px; }
+    .nx-controls { inline-size: min(100%, 700px); }
+    .nx-play__label { position: static; }
+  }
+  /* Poca altura en apaisado (teléfono girado): fotos a un lado, la carta al otro y los controles en una fila. */
+  @media (max-height: 560px) and (orientation: landscape) {
+    .ex-stage--carta .ex-bar { padding-block: calc(4px + var(--zg-safe-top)) 2px; }
+    .nx { gap: 6px; }
+    .nx-main { flex-direction: row; align-items: center; gap: 12px; }
+    .nx-stage { flex: 0 0 36%; align-self: stretch; min-block-size: 0; }
+    .nx-set:not([data-layout="collage"]) { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); }
+    .nx-paper { --nx-pad: 18px; flex: 1 1 0; max-block-size: 100%; min-block-size: min(150px, 100%); }
+    .nx--solo .nx-paper { flex: 0 1 640px; margin-inline: auto; }
+    .nx-paper__head { display: none; }
+    .nx-sheet { margin-block-start: 7px; }
+    .nx-text { font-size: 1.0625rem; line-height: 1.5; }
+    .nx-controls { display: flex; align-items: center; gap: 12px; inline-size: 100%; padding: 0 12px; }
+    .nx-row--time { flex: 1 1 auto; }
+    .nx-row--main { flex: none; gap: 8px; }
+    .nx-play { inline-size: 56px; min-inline-size: 56px; min-block-size: 44px; padding: 0; margin-block: 3px; }
+    .nx-play__label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+}

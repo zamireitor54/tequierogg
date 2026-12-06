@@ -1,0 +1,284 @@
+/* Diálogo de «Mensajitos diarios». Son los estilos que de verdad lo pintaban en las hojas antiguas (≈ 490 KB), reunidos y sin
+ * !important. La apariencia se conserva tal cual: incluido el truco original por el que los dos brillos decorativos ocupan sitio en la
+ * columna y la cabecera sube con margen negativo (cambiar uno sin el otro descuadra el diálogo). */
+@layer views {
+  #push-settings-modal {
+    position: fixed;
+    inset: 0;
+    z-index: var(--zg-z-overlay);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 6, 12, 0.7);
+  }
+  #push-settings-modal[hidden] { display: none; }
+  #push-settings-modal,
+  #push-settings-modal * { box-sizing: border-box; }
+
+  #push-settings-modal .np-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    isolation: isolate;
+    overflow: hidden;
+    width: min(620px, 94vw);
+    max-height: min(88vh, 820px);
+    min-height: auto;
+    padding: 0 28px 22px;
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    border-radius: 28px;
+    background:
+      radial-gradient(280px 145px at 8% 0%, rgba(255, 111, 191, 0.16), transparent 62%),
+      radial-gradient(320px 155px at 92% 0%, rgba(124, 73, 255, 0.12), transparent 58%),
+      radial-gradient(230px 150px at 28% 15%, rgba(166, 130, 255, 0.07), transparent 72%),
+      linear-gradient(rgba(255, 255, 255, 0.99), rgba(251, 244, 255, 0.96));
+    box-shadow: 0 30px 80px rgba(47, 22, 72, 0.24), 0 14px 34px rgba(141, 86, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  }
+  @media (min-width: 761px) {
+    #push-settings-modal .np-card { backdrop-filter: blur(18px) saturate(140%); }
+  }
+  #push-settings-modal .np-card > * { position: relative; z-index: 1; }
+
+  #push-settings-modal .np-card > .np-glow { pointer-events: none; border-radius: 999px; filter: blur(16px); opacity: 0.65; }
+  #push-settings-modal .np-card > .np-glow--a { width: 84px; height: 84px; top: -44px; left: -8px; background: radial-gradient(circle, rgba(255, 138, 196, 0.14), rgba(255, 138, 196, 0)); }
+  #push-settings-modal .np-card > .np-glow--b { width: 92px; height: 92px; top: -50px; right: -10px; background: radial-gradient(circle, rgba(124, 73, 255, 0.11), rgba(124, 73, 255, 0)); }
+
+  /* Botón de cerrar (por encima de la cabecera: antes ella le tapaba los toques en varias pantallas) */
+  #push-settings-modal .np-card > .np-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border: 1px solid rgba(124, 73, 255, 0.12);
+    border-radius: 999px;
+    background: linear-gradient(rgba(255, 255, 255, 0.98), rgba(245, 236, 255, 0.94));
+    color: #6d28d9;
+    font-size: 1.2rem;
+    box-shadow: 0 16px 36px rgba(36, 19, 50, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    cursor: pointer;
+  }
+  #push-settings-modal .np-card > .np-close:hover { transform: translateY(-2px) scale(1.04); background: linear-gradient(rgb(250, 246, 255), rgba(240, 231, 255, 0.98)); }
+  #push-settings-modal .np-card > .np-close:active { transform: scale(0.96) translateY(0); }
+
+  /* Cabecera */
+  #push-settings-modal .np-card > .np-hero { margin: -196px 0 0; padding-right: 82px; }
+  #push-settings-modal .np-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 14px;
+    border: 1px solid rgba(124, 73, 255, 0.12);
+    border-radius: 999px;
+    background: linear-gradient(rgba(255, 255, 255, 0.85), rgba(247, 239, 255, 0.9));
+    box-shadow: 0 10px 20px rgba(124, 73, 255, 0.07);
+    color: rgb(75, 42, 99);
+    font-weight: 600;
+  }
+  #push-settings-modal .np-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 10px 0;
+    font-size: clamp(1.82rem, 3vw, 2.18rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    color: rgb(45, 23, 58);
+  }
+  #push-settings-modal .np-title__text { flex: 1 1 auto; min-width: 0; }
+  #push-settings-modal .np-title__icon { flex: 0 0 auto; display: inline-grid; place-items: center; line-height: 1; transform: translateY(1px); }
+  #push-settings-modal .np-subtitle { max-width: 460px; margin: 0; opacity: 1; font-size: 0.95rem; line-height: 1.65; text-wrap: pretty; color: rgba(76, 51, 88, 0.9); }
+  #push-settings-modal .np-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 100%;
+    margin-top: 10px;
+    padding: 9px 14px;
+    border: 1px solid rgba(124, 73, 255, 0.13);
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(246, 237, 255, 0.92));
+    box-shadow: 0 12px 24px rgba(124, 73, 255, 0.08);
+    color: rgb(91, 43, 171);
+    font-size: 0.83rem;
+    font-weight: 700;
+    line-height: 1.45;
+  }
+  #push-settings-modal .np-pill__icon { flex: 0 0 auto; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, rgba(255, 120, 190, 0.18), rgba(141, 86, 255, 0.18)); }
+  #push-settings-modal .np-pill span:last-child { min-width: 0; overflow-wrap: anywhere; }
+
+  /* Estado del backend (solo visible cuando no hay conexión) */
+  #push-settings-modal .np-backend {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+    padding: 11px 14px;
+    border: 1px solid rgba(124, 73, 255, 0.13);
+    border-radius: 18px;
+    background: linear-gradient(rgba(255, 255, 255, 0.92), rgba(246, 239, 255, 0.92)), linear-gradient(135deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    color: rgb(90, 58, 114);
+    font-size: 0.84rem;
+    line-height: 1.55;
+  }
+  #push-settings-modal .np-backend.is-ready { border-color: rgba(124, 73, 255, 0.16); color: rgb(89, 35, 171); box-shadow: 0 12px 24px rgba(124, 73, 255, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9); }
+  #push-settings-modal .np-backend.is-unavailable { color: rgba(76, 51, 88, 0.88); }
+  #push-settings-modal .np-backend.is-hidden { display: none; }
+
+  /* Interruptor y estado actual */
+  #push-settings-modal .np-switch {
+    margin: 0;
+    padding: 14px 15px;
+    border: 1px solid rgba(124, 73, 255, 0.13);
+    border-radius: 18px;
+    background: radial-gradient(260px 120px at 0% 0%, rgba(255, 120, 190, 0.1), transparent 65%), linear-gradient(rgba(255, 255, 255, 0.92), rgba(246, 238, 255, 0.9));
+    box-shadow: 0 14px 28px rgba(124, 73, 255, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  }
+  #push-settings-modal .np-toggle { display: flex; align-items: center; gap: 12px; color: rgb(75, 43, 98); font-weight: 600; cursor: pointer; }
+  #push-settings-modal .np-toggle input { position: absolute; opacity: 0; pointer-events: none; }
+  #push-settings-modal .np-toggle__ui {
+    position: relative;
+    flex: 0 0 auto;
+    width: 58px;
+    height: 32px;
+    border-radius: 999px;
+    background: linear-gradient(rgba(227, 214, 246, 0.9), rgba(210, 198, 229, 0.9));
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.6);
+  }
+  #push-settings-modal .np-toggle__ui::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: linear-gradient(rgb(255, 255, 255), rgba(247, 241, 255, 0.96));
+    box-shadow: 0 6px 16px rgba(36, 19, 50, 0.16);
+  }
+  #push-settings-modal .np-toggle input:checked + .np-toggle__ui { background: linear-gradient(135deg, rgb(255, 120, 190), rgb(141, 86, 255)); box-shadow: 0 10px 22px rgba(141, 86, 255, 0.22); }
+  #push-settings-modal .np-toggle input:checked + .np-toggle__ui::after { transform: translateX(26px); }
+  #push-settings-modal .np-toggle__copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  #push-settings-modal .np-toggle__copy strong { color: rgb(67, 36, 86); font-size: 1rem; line-height: 1.3; }
+  #push-settings-modal .np-toggle__copy small { color: rgba(76, 51, 88, 0.78); font-size: 0.84rem; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
+  #push-settings-modal .np-live {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 10px 13px;
+    border: 1px solid rgba(124, 73, 255, 0.12);
+    border-radius: 18px;
+    background: linear-gradient(rgba(255, 255, 255, 0.76), rgba(246, 239, 255, 0.78));
+    color: rgba(76, 51, 88, 0.86);
+    font-size: 0.86rem;
+    line-height: 1.55;
+    text-align: left;
+  }
+  #push-settings-modal .np-live.is-active { color: rgb(89, 35, 171); box-shadow: 0 10px 22px rgba(124, 73, 255, 0.05); }
+  #push-settings-modal .np-live.is-paused { color: rgba(76, 51, 88, 0.72); }
+  #push-settings-modal .np-state__icon {
+    flex: 0 0 auto;
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(255, 120, 190, 0.18), rgba(141, 86, 255, 0.18));
+    color: rgb(95, 39, 184);
+    font-size: 0.78rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+  #push-settings-modal .np-state__copy { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+
+  /* Acciones */
+  #push-settings-modal .np-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+  #push-settings-modal .np-actions .np-btn {
+    position: relative;
+    overflow: hidden;
+    min-width: 118px;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(90deg, #ff6fbf, #7c49ff);
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 700;
+    box-shadow: 0 10px 20px rgba(124, 73, 255, 0.08);
+    transform: translate(0);
+    cursor: pointer;
+  }
+  #push-settings-modal .np-actions .np-btn:not(.np-btn--outline) { isolation: isolate; box-shadow: 0 12px 24px rgba(141, 86, 255, 0.16); }
+  /* Destello que cruza «Guardar» al pasar el puntero */
+  #push-settings-modal .np-actions .np-btn:not(.np-btn--outline)::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -130%;
+    z-index: 1;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.35) 50%, transparent 100%);
+    transform: skewX(-22deg);
+    pointer-events: none;
+  }
+  #push-settings-modal .np-actions .np-btn:not(.np-btn--outline):hover::after { left: 180%; }
+  #push-settings-modal .np-actions .np-btn.np-btn--outline {
+    border: 1px solid rgba(124, 73, 255, 0.12);
+    background: linear-gradient(rgba(255, 255, 255, 0.96), rgba(246, 239, 255, 0.9));
+    color: rgb(77, 46, 102);
+  }
+  #push-settings-modal .np-actions .np-btn:hover { transform: translateY(-3px); }
+  #push-settings-modal .np-actions .np-btn.np-btn--outline:hover { transform: translateY(-1px); border-color: rgba(124, 73, 255, 0.32); }
+  #push-settings-modal .np-actions .np-btn:active:not(:disabled) { transform: scale(0.96) translateY(0); }
+
+  #push-settings-modal .np-status { min-height: 42px; margin-top: 12px; color: rgba(76, 51, 88, 0.72); font-size: 0.85rem; line-height: 1.45; text-align: center; }
+
+  #push-settings-modal input:focus-visible { border-radius: 8px; }
+  #push-settings-modal ::selection { background: rgba(124, 73, 255, 0.22); color: rgb(44, 20, 55); }
+
+  @media (hover: hover) {
+    #push-settings-modal ::-webkit-scrollbar { width: 10px; height: 10px; }
+    #push-settings-modal ::-webkit-scrollbar-track { background: rgba(255, 245, 252, 0.4); }
+    #push-settings-modal ::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 999px; background: linear-gradient(rgba(255, 111, 191, 0.55), rgba(124, 73, 255, 0.65)) padding-box; }
+    #push-settings-modal ::-webkit-scrollbar-thumb:hover { background: linear-gradient(rgba(255, 111, 191, 0.85), rgba(124, 73, 255, 0.85)) padding-box; }
+  }
+
+  /* Movimiento: solo para quien no pide reducirlo. */
+  @media (prefers-reduced-motion: no-preference) {
+    #push-settings-modal .np-toggle__ui { transition: background 180ms, box-shadow 180ms; }
+    #push-settings-modal .np-toggle__ui::after { transition: transform 180ms; }
+    #push-settings-modal .np-actions .np-btn { transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.35s cubic-bezier(0.22, 0.61, 0.36, 1), background 0.3s ease, border-color 0.3s ease; }
+    #push-settings-modal .np-actions .np-btn.np-btn--outline { transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s cubic-bezier(0.22, 0.61, 0.36, 1); }
+    #push-settings-modal .np-actions .np-btn:not(.np-btn--outline)::after { transition: left 0.75s cubic-bezier(0.22, 0.61, 0.36, 1); }
+    #push-settings-modal .np-actions .np-btn:active:not(:disabled),
+    #push-settings-modal .np-card > .np-close:active { transition: transform 0.1s; }
+  }
+
+  @media (max-width: 760px) {
+    #push-settings-modal .np-card { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15); }
+  }
+  @media (max-width: 640px) {
+    #push-settings-modal .np-card { gap: 10px; overflow-x: hidden; width: min(450px, 95vw); padding: 0 18px 18px; }
+    #push-settings-modal .np-card > .np-hero { margin-top: -166px; padding-right: 64px; }
+    #push-settings-modal .np-title { max-width: none; align-items: flex-start; font-size: 1.8rem; }
+    #push-settings-modal .np-pill { width: 100%; justify-content: flex-start; }
+    #push-settings-modal .np-actions { flex-wrap: wrap; justify-content: center; }
+    #push-settings-modal .np-actions .np-btn { width: 100%; min-width: 0; }
+  }
+  @media (max-width: 560px) {
+    #push-settings-modal .np-card { overflow-y: auto; max-width: calc(100vw - 24px); padding: 22px 18px; border-radius: 22px; }
+    #push-settings-modal .np-card > .np-hero { margin-top: -131px; }
+  }
+}

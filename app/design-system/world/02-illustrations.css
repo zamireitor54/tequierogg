@@ -1,0 +1,41 @@
+/* Nuestro pequeño mundo · ilustraciones (SVG en línea, estáticas): los colores salen de los tokens de la paleta. */
+@layer views {
+  .wd-art { display: block; width: 100%; height: 100%; }
+
+  /* Mapa ligero (sin teselas ni Leaflet) */
+  .wd-map__land { fill: var(--zg-lavender-soft); }
+  .wd-map__park { fill: color-mix(in srgb, var(--zg-pink) 20%, var(--zg-white)); }
+  .wd-map__water { fill: color-mix(in srgb, var(--zg-purple) 14%, var(--zg-white)); }
+  .wd-map__blocks path { fill: none; stroke: color-mix(in srgb, var(--zg-purple) 9%, var(--zg-white)); stroke-width: 2; }
+  .wd-map__roads path { fill: none; stroke: var(--zg-white); stroke-width: 9; stroke-linecap: round; }
+  .wd-map__route { fill: none; stroke: var(--zg-purple); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0.1 8; }
+  .wd-map__pin { fill: var(--zg-purple); stroke: var(--zg-white); stroke-width: 2.5; stroke-linejoin: round; }
+  .wd-map__pin--soft { fill: var(--zg-pink); }
+  .wd-map__heart { fill: var(--zg-white); }
+  .wd-map__dot { fill: var(--zg-pink); opacity: 0.8; }
+
+  /* Tres cuadernos: General (lavanda), Geral (rosa), Zamir (morado profundo) */
+  .wd-art--books, .wd-art--gifts { width: auto; height: 100%; max-width: 100%; }
+  .wd-nb--gen { --nb-cover: var(--zg-lavender); --nb-spine: var(--zg-purple); --nb-line: var(--zg-purple); --nb-ribbon: var(--zg-pink); }
+  .wd-nb--ger { --nb-cover: var(--zg-rose); --nb-spine: var(--zg-pink); --nb-line: color-mix(in srgb, var(--zg-pink) 80%, var(--zg-purple-deep)); --nb-ribbon: var(--zg-purple); }
+  .wd-nb--zam { --nb-cover: var(--zg-purple-deep); --nb-spine: var(--zg-ink); --nb-line: var(--zg-lavender); --nb-ribbon: var(--zg-pink); }
+  .wd-nb__cover { fill: var(--nb-cover); stroke: color-mix(in srgb, var(--zg-ink) 10%, transparent); stroke-width: 1; }
+  .wd-nb__spine { fill: var(--nb-spine); }
+  .wd-nb__ribbon { fill: var(--nb-ribbon); }
+  .wd-nb__motif { fill: none; stroke: var(--nb-line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .wd-nb--ger .wd-nb__motif ellipse { fill: color-mix(in srgb, var(--zg-pink) 24%, var(--zg-rose)); }
+  .wd-nb__shadow, .wd-gift__shadow { fill: var(--zg-ink); opacity: 0.07; }
+
+  /* Regalo, pastelito y destellos (sobre el morado de la tarjeta: tonos claros) */
+  .wd-gift__box { fill: var(--zg-lavender); }
+  .wd-gift__lid { fill: var(--zg-white); }
+  .wd-gift__band { fill: var(--zg-pink); }
+  .wd-gift__bow { fill: var(--zg-pink); stroke: var(--zg-purple-deep); stroke-width: 1.5; stroke-linejoin: round; }
+  .wd-cake__base { fill: var(--zg-rose); }
+  .wd-cake__icing { fill: var(--zg-white); }
+  .wd-cake__candle { fill: var(--zg-lavender); }
+  .wd-cake__flame { fill: var(--zg-pink); }
+  .wd-gift__spark { fill: var(--zg-white); }
+  .wd-gift__spark--soft { fill: var(--zg-pink); }
+  .wd-gift__dot { fill: var(--zg-lavender); opacity: 0.8; }
+}

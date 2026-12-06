@@ -1,0 +1,87 @@
+/* La carta con voz — la noche en la que se entrega: fondo oscuro con luz suave, sobre marfil con cinta cereza que flota, «a medias» y final.
+   La flotación del sobre es la única animación continua y solo existe mientras el sobre está cerrado (docs/experiencias-especiales.md). */
+@layer views {
+  .ex-stage--carta {
+    --ex-ivory: #fcf6e9;
+    --ex-ivory-deep: #eeddbd;
+    --ex-cherry: #b92e43;
+    --ex-cherry-deep: #8c2033;
+    --ex-paper: var(--ex-ivory);
+    background:
+      radial-gradient(68% 52% at 50% 44%, color-mix(in srgb, var(--zg-purple) 30%, transparent), transparent 72%),
+      radial-gradient(46% 32% at 82% 8%, color-mix(in srgb, var(--zg-pink) 13%, transparent), transparent 70%),
+      radial-gradient(52% 36% at 10% 96%, color-mix(in srgb, var(--zg-purple-deep) 34%, transparent), transparent 70%),
+      var(--zg-night);
+  }
+  .ex-stage--carta[data-leaving] { opacity: 0; transition: opacity 620ms ease; }
+  .nx-close { display: inline-flex; align-items: center; justify-content: center; gap: 6px; inline-size: auto; padding: 0 16px 0 11px; border-radius: 999px; }
+  .nx-close__i { display: inline-flex; }
+  .nx-close__t { font: 500 0.8125rem/1 var(--zg-font-ui); white-space: nowrap; }
+
+  /* ── El sobre marfil ──────────────────────────────────────────────────────────────────────── */
+  .ex-stage--carta .ex-envelope { --ex-env-w: min(80vw, 420px, 50dvh); }
+  .ex-stage--carta .ex-envelope__back { background: var(--ex-ivory-deep); box-shadow: 0 2px 5px rgb(0 0 0 / 0.3), 0 16px 34px rgb(0 0 0 / 0.34); }
+  .ex-stage--carta .ex-envelope__card { background: var(--ex-ivory); box-shadow: 0 -2px 10px rgb(0 0 0 / 0.14); }
+  .ex-stage--carta .ex-envelope__front { background: linear-gradient(180deg, color-mix(in srgb, var(--ex-ivory) 76%, var(--ex-ivory-deep)), color-mix(in srgb, var(--ex-ivory) 38%, var(--ex-ivory-deep))); }
+  .ex-stage--carta .ex-envelope__flap { background: linear-gradient(180deg, color-mix(in srgb, var(--ex-ivory) 60%, var(--ex-ivory-deep)), color-mix(in srgb, var(--ex-ivory-deep) 88%, var(--zg-ink))); }
+  .ex-stage--carta .ex-envelope__note { position: absolute; inset: 12% 8% auto; text-align: center; font-family: var(--zg-font-script); font-size: calc(var(--ex-env-w) * 0.082); line-height: 1.15; color: var(--zg-purple-deep); }
+  .ex-stage--carta .ex-ribbon__v { background: linear-gradient(90deg, var(--ex-cherry-deep), var(--ex-cherry) 46%, color-mix(in srgb, var(--ex-cherry) 78%, var(--zg-pink)) 60%, var(--ex-cherry-deep)); }
+  .ex-stage--carta .ex-ribbon__h { background: linear-gradient(180deg, var(--ex-cherry-deep), var(--ex-cherry) 46%, color-mix(in srgb, var(--ex-cherry) 78%, var(--zg-pink)) 60%, var(--ex-cherry-deep)); }
+  .ex-stage--carta .ex-ribbon__bow { border-color: color-mix(in srgb, var(--ex-cherry) 78%, var(--zg-pink)) var(--ex-cherry) var(--ex-cherry-deep) var(--ex-cherry); }
+  .ex-stage--carta .ex-ribbon__tail { background: linear-gradient(180deg, var(--ex-cherry-deep), var(--ex-cherry) 60%); }
+  .ex-stage--carta .ex-envelope > .ex-seal { background: var(--ex-cherry-deep); color: var(--ex-ivory); box-shadow: 0 2px 8px rgb(0 0 0 / 0.34); }
+
+  /* ── Primera vez y «a medias» ─────────────────────────────────────────────────────────────── */
+  .nx-intro { display: grid; justify-items: center; gap: clamp(12px, 2.6dvh, 26px); max-inline-size: 640px; text-align: center; animation: ex-fade 700ms var(--zg-ease) both; }
+  .nx-intro__title { margin: 0; font-family: var(--zg-font-display); font-size: clamp(1.6rem, 1.15rem + 2vw, 2.6rem); line-height: 1.22; color: var(--ex-ivory); text-wrap: balance; }
+  .nx-intro__ded { margin: 0; font-family: var(--zg-font-script); font-size: clamp(1.9rem, 1.45rem + 1.9vw, 2.9rem); line-height: 1.15; color: var(--zg-pink); }
+  .nx-intro__lead { margin: 0; font-size: 0.9375rem; color: color-mix(in srgb, var(--zg-white) 80%, transparent); }
+  .nx-intro__mark { display: grid; place-items: center; inline-size: 76px; block-size: 76px; border: 1px solid color-mix(in srgb, var(--zg-pink) 55%, transparent); border-radius: 50%; color: var(--zg-pink); }
+  .nx-intro__mark .ex-i svg { inline-size: 32px; block-size: 32px; }
+  .nx-float { position: relative; padding-block: clamp(14px, 3dvh, 30px) 30px; }
+  .nx-float__body { position: relative; z-index: 1; animation: nx-float 6.4s ease-in-out infinite; }
+  .nx-float__shadow { position: absolute; inset-inline: 14%; inset-block-end: 0; block-size: 18px; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), transparent); animation: nx-shadow 6.4s ease-in-out infinite; }
+  @keyframes nx-float { 0%, 100% { transform: translateY(0) rotate(-0.7deg); } 50% { transform: translateY(-10px) rotate(0.7deg); } }
+  @keyframes nx-shadow { 0%, 100% { transform: scaleX(1); opacity: 0.9; } 50% { transform: scaleX(0.86); opacity: 0.55; } }
+
+  .nx-cta { min-block-size: 54px; padding: 0 30px; border: 0; border-radius: 999px; background: var(--ex-ivory); color: var(--zg-purple-deep); font: 600 1rem/1.25 var(--zg-font-ui); cursor: pointer; box-shadow: 0 10px 30px rgb(0 0 0 / 0.36); transition: transform 180ms var(--zg-ease); }
+  .nx-cta:hover { transform: translateY(-1px); }
+  .nx-secondary { min-block-size: 48px; padding: 0 24px; border: 1px solid color-mix(in srgb, var(--zg-white) 34%, transparent); border-radius: 999px; background: transparent; color: var(--zg-white); font: 500 0.9375rem/1 var(--zg-font-ui); cursor: pointer; }
+  .nx-quiet { min-block-size: 44px; padding: 0 8px; border: 0; background: none; color: color-mix(in srgb, var(--zg-white) 74%, transparent); font: 400 0.8125rem/1.3 var(--zg-font-ui); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+  .nx-reset { flex: none; white-space: nowrap; }
+
+  /* Mientras se abre: todo lo demás se retira, el sobre se queda quieto y al final se despide hacia la carta. */
+  .ex-stage[data-stage="opening"] .nx-intro > :not(.nx-float) { opacity: 0; pointer-events: none; transition: opacity 380ms var(--zg-ease); }
+  .ex-stage[data-stage="opening"] .nx-float__body, .ex-stage[data-stage="opening"] .nx-float__shadow { animation-play-state: paused; }
+  .ex-stage[data-stage="opening"] .nx-float { animation: nx-leave 520ms ease-in 2080ms both; }
+  @keyframes nx-leave { to { opacity: 0; transform: translateY(-12px) scale(1.05); } }
+
+  /* ── Final ────────────────────────────────────────────────────────────────────────────────── */
+  .nx-finale { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: clamp(10px, 2.2dvh, 22px); inline-size: min(100%, 900px); text-align: center; }
+  .nx-finale__photos { --nx-h: clamp(140px, 32dvh, 330px); box-sizing: border-box; display: flex; align-items: center; justify-content: center; inline-size: 100%; padding-inline: 14px; margin-block-end: 6px; }
+  .nx-finale__photos .nx-pic { --rot: calc((var(--i) - 1) * 4.5deg); flex: 0 1 auto; min-inline-size: 0; inline-size: min(calc(var(--nx-h) * var(--ar) + 12px), 40vw); margin-inline: -8px; animation: nx-fan 1100ms var(--zg-ease) calc(var(--i) * 260ms + 150ms) both; }
+  .nx-finale__photos[data-count="1"] .nx-pic { --rot: -1.4deg; inline-size: min(calc(var(--nx-h) * var(--ar) + 12px), 80vw); }
+  .nx-finale__photos[data-count="3"] .nx-pic:nth-child(2) { z-index: 1; }
+  @keyframes nx-fan { from { opacity: 0; transform: translateY(30px) rotate(0deg); } }
+  .nx-finale__title { margin: 0; max-inline-size: 22ch; font-family: var(--zg-font-display); font-weight: 500; font-size: clamp(1.5rem, 1.1rem + 1.9vw, 2.45rem); line-height: 1.28; color: var(--ex-ivory); text-wrap: balance; animation: ex-fade 900ms var(--zg-ease) 900ms both; }
+  .nx-finale__title:focus { outline: none; }
+  .nx-finale__line { margin: 0; font-family: var(--zg-font-script); font-size: clamp(1.9rem, 1.45rem + 1.6vw, 2.7rem); line-height: 1.15; color: var(--zg-pink); animation: ex-fade 900ms var(--zg-ease) 1500ms both; }
+  .nx-finale .nx-enter, .nx-finale__more { animation: ex-fade 700ms var(--zg-ease) 2000ms both; }
+  .nx-finale__more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; }
+
+  @media (max-height: 560px) and (orientation: landscape) {
+    .ex-stage--carta .ex-envelope { --ex-env-w: min(40vw, 62dvh); }
+    .nx-intro { gap: 6px; }
+    .nx-intro__title { font-size: 1.35rem; }
+    .nx-intro__ded { display: none; }
+    .nx-float { padding-block: 6px 16px; }
+    .nx-finale__photos { --nx-h: 30dvh; }
+    .nx-finale { gap: 6px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nx-intro, .nx-float__body, .nx-float__shadow, .nx-finale__photos .nx-pic, .nx-finale__title, .nx-finale__line, .nx-finale .nx-enter, .nx-finale__more { animation: none; }
+    .nx-cta { transition: none; }
+  }
+  html[data-motion="reduce"] .nx-intro, html[data-motion="reduce"] .nx-float__body, html[data-motion="reduce"] .nx-float__shadow, html[data-motion="reduce"] .nx-finale__photos .nx-pic, html[data-motion="reduce"] .nx-finale__title, html[data-motion="reduce"] .nx-finale__line, html[data-motion="reduce"] .nx-finale .nx-enter, html[data-motion="reduce"] .nx-finale__more { animation: none; }
+}

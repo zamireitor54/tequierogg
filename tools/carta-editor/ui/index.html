@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Revisar mi carta · ZAMGE</title>
+  <link rel="stylesheet" href="/app/design-system/core.css">
+  <link rel="stylesheet" href="/__revision/editor.css">
+</head>
+<body>
+  <header class="ed-head">
+    <div class="ed-head__top">
+      <h1>Revisar mi carta</h1>
+      <a class="ed-link" href="/?previa=carta&amp;desde=cero" target="_blank" rel="noopener">Ver la carta desde cero</a>
+      <a class="ed-link" href="/__revision/capitulo/" target="_blank" rel="noopener">Segundo capítulo</a>
+    </div>
+    <p class="ed-private">Solo en este equipo. Tu grabación y el guion original no se modifican: aquí se guardan únicamente tus correcciones.</p>
+    <audio id="voz" controls preload="metadata" src="/__privado/carta/voz.m4a"></audio>
+    <nav class="ed-tabs" id="tabs" aria-label="Qué revisar"></nav>
+  </header>
+  <main id="panel" class="ed-panel" aria-live="polite"><p>Cargando…</p></main>
+  <footer class="ed-save">
+    <p id="state" role="status"></p>
+    <button type="button" id="save" class="ed-btn ed-btn--main" disabled>Guardar cambios</button>
+  </footer>
+  <dialog id="picker" class="ed-picker"></dialog>
+  <script type="module" src="/__revision/editor.js"></script>
+</body>
+</html>

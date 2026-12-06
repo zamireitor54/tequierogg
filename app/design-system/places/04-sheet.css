@@ -1,0 +1,95 @@
+/* Nuestros lugares 2.0 · móvil (< 900 px): mapa a sangre y hoja inferior con tres estados.
+ *   compacta    asa + resumen · con un lugar: «← Nuestros lugares», nombre y recuerdos
+ *   intermedia  la lista · con un lugar: puntos del mapa, tantas fotografías como quepan y «Ver recuerdos de este lugar»
+ *   expandida   la lista completa · con un lugar: TODAS sus fotografías a todo el ancho y, debajo, las acciones
+ * La hoja es HERMANA del mapa (no está dentro de Leaflet): sus gestos no se mezclan con los del mapa. Solo el asa y la cabecera tienen
+ * `touch-action: none` (arrastre de la hoja); el contenido se desplaza por su cuenta y no mueve la página.
+ * Altura: --pl-sheet-h (reposo) y --pl-sheet-box (mientras se anima o se arrastra); el movimiento es solo transform (sheet.js). */
+@layer views {
+  .pl-sheet { display: none; }
+
+  @media (max-width: 899.98px) {
+    /* La vista ocupa exactamente el alto libre entre la cabecera y la navegación inferior: ni scroll de página ni huecos. */
+    .pl {
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - var(--zg-header-h) - var(--zg-safe-top) - 1px - var(--zg-nav-h) - var(--zg-safe-bottom));
+      margin-bottom: calc(-1 * var(--zg-sp-4));   /* el relleno inferior de .zg-main (16 px) lo absorbe el propio mapa */
+    }
+    .pl-head { flex: none; }
+    .pl-panel { display: none; }
+    .pl-count { display: none; }
+    .pl-work {
+      flex: 1;
+      min-height: 0;
+      margin-inline: calc(-1 * max(var(--zg-container-pad), var(--zg-safe-left))) calc(-1 * max(var(--zg-container-pad), var(--zg-safe-right)));
+    }
+    .pl-stage { position: absolute; inset: 0; border-width: 1px 0 0; border-radius: 0; }
+
+    .pl-sheet {
+      position: absolute;
+      z-index: 4;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      height: var(--pl-sheet-box, var(--pl-sheet-h, 92px));
+      overflow: hidden;
+      background: var(--zg-white);
+      border-top: var(--zg-line);
+      border-radius: 22px 22px 0 0;
+      box-shadow: 0 -4px 20px rgb(25 21 31 / 0.1);
+    }
+
+    .pl-sheet__handle {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 100%;
+      height: 30px;
+      touch-action: none;
+      cursor: grab;
+    }
+    .pl-sheet__handle:active { cursor: grabbing; }
+    .pl-sheet__grip { width: 40px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--zg-muted) 45%, var(--zg-border)); }
+
+    .pl-sheet__content { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+    .pl-browse { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+    .pl-browse__head { flex: none; padding: 0 16px 10px; touch-action: none; }
+    .pl-browse__title { font-size: var(--zg-fs-small); font-weight: 600; color: var(--zg-ink); }
+    .pl-browse__hint { margin-top: 2px; font-size: var(--zg-fs-xs); line-height: 1.35; color: var(--zg-muted-strong); }
+    .pl-sheet:not([data-state="compact"]) .pl-browse__hint { display: none; }
+    .pl-sheet__scroll {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      padding: 0 8px 12px;
+    }
+
+    /* Detalle dentro de la hoja: sin marco propio. */
+    .pl-sheet .pl-detail { flex: 1; border: 0; border-radius: 0; box-shadow: none; }
+    .pl-sheet .pl-detail__head { touch-action: none; padding-top: 0; }
+    .pl-sheet .pl-detail__body { flex: 1; touch-action: pan-y; padding-top: 4px; }
+    .pl-sheet .pl-detail__name { font-size: 1.125rem; -webkit-line-clamp: 1; }
+    /* Expandida con un lugar: las fotografías mandan y aprovechan todo el ancho de la hoja. */
+    .pl-sheet[data-state="expanded"] .pl-detail__body { padding-inline: 12px; }
+
+    /* Compacta: solo asa y cabecera (lo de abajo ni se ve ni se enfoca). */
+    .pl-sheet[data-state="compact"] .pl-sheet__scroll,
+    .pl-sheet[data-state="compact"] .pl-detail__body { visibility: hidden; }
+
+    /* Con la hoja expandida el mapa queda en una franja: sus controles estorban. */
+    .pl-stage[data-sheet="expanded"] .pl-controls,
+    .pl-stage[data-sheet="expanded"] .pl-note { display: none; }
+  }
+
+  /* Pantallas muy estrechas (320 px): un poco más de sitio para las fotografías. */
+  @media (max-width: 359.98px) {
+    .pl-title { font-size: 1.375rem; }
+    .pl-detail__body { padding-inline: 12px; }
+    .pl-detail__head { padding-inline: 2px; }
+  }
+}

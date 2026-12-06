@@ -1,0 +1,199 @@
+/* Nuestros lugares 2.0 · base: cabecera, rejilla panel + mapa, buscador y lista de lugares.
+ * Prefijo pl-. Todo en @layer views salvo las reglas de Leaflet (02-stage.css). Los colores y medidas salen de tokens.css.
+ *   · ≥ 900 px   escritorio: panel lateral (300–360 px) + mapa protagonista (≈ 76 % del alto útil, sin desbordar la página)
+ *   · < 900 px   móvil: título compacto, buscador, mapa a sangre y hoja inferior (04-sheet.css)
+ * El ancho de la vista lo decide la variante `wide` (zg-container): aquí no se fija ningún ancho. */
+@layer views {
+  .pl {
+    --pl-dur: var(--zg-dur);
+    --pl-work-h: clamp(440px, calc((100dvh - var(--zg-header-h) - var(--zg-safe-top)) * 0.76), 880px);
+    --pl-r: var(--zg-r-panel);
+    box-sizing: border-box;
+  }
+  @media (prefers-reduced-motion: reduce) { .pl { --pl-dur: 0ms; } }
+  html[data-motion="reduce"] .pl { --pl-dur: 0ms; }
+  .pl [hidden] { display: none; }
+  .pl .zg-icon { width: 20px; height: 20px; }
+
+  /* ── Cabecera ──────────────────────────────────── */
+  .pl-head { display: grid; gap: 2px; padding-block: 10px 8px; }
+  .pl-title {
+    font-size: var(--zg-fs-page);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.012em;
+  }
+  .pl-title em { font-style: italic; font-weight: 500; color: var(--zg-purple); }
+  .pl-sub {
+    font-size: var(--zg-fs-small);
+    line-height: 1.4;
+    color: var(--zg-muted-strong);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pl-head__search { margin-top: 8px; }
+
+  /* ── Buscador ──────────────────────────────────── */
+  .pl-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding-inline: 14px 4px;
+    background: var(--zg-bg);
+    border: 1px solid var(--zg-border);
+    border-radius: 999px;
+    transition: border-color var(--pl-dur) var(--zg-ease), background-color var(--pl-dur) var(--zg-ease), box-shadow var(--pl-dur) var(--zg-ease);
+  }
+  .pl-search:focus-within { background: var(--zg-white); border-color: var(--zg-purple); box-shadow: 0 0 0 3px var(--zg-purple-tint); }
+  .pl .pl-search__icon { width: 18px; height: 18px; color: var(--zg-muted); }
+  .pl-search__input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 1rem;              /* 16 px: el navegador móvil no amplía la página al enfocar */
+    color: var(--zg-ink);
+    outline: none;
+  }
+  .pl-search__input::placeholder { color: var(--zg-muted); }
+  .pl-search__input::-webkit-search-cancel-button,
+  .pl-search__input::-webkit-search-decoration { display: none; -webkit-appearance: none; appearance: none; }
+  .pl-search__clear {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: var(--zg-muted-strong);
+  }
+  .pl-search__clear:hover { background: var(--zg-lavender); color: var(--zg-purple-deep); }
+  .pl-search__clear .zg-icon { width: 18px; height: 18px; }
+
+  /* ── Rejilla de trabajo ────────────────────────── */
+  .pl-work { position: relative; }
+  .pl-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--zg-white);
+    border: var(--zg-line);
+    border-radius: var(--pl-r);
+    overflow: hidden;
+  }
+  .pl-panel__search { flex: none; padding: 12px 12px 6px; }
+  .pl-panel__list {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 0 8px 10px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--zg-border) transparent;
+  }
+  .pl-count { padding: 6px 10px 8px; font-size: var(--zg-fs-xs); font-weight: 500; color: var(--zg-muted-strong); }
+
+  /* ── Lista de lugares ──────────────────────────── */
+  .pl-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  .pl-row { content-visibility: auto; contain-intrinsic-size: auto 68px; }
+  .pl-row__btn {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 64px;
+    padding: 6px 10px 6px 6px;
+    border-radius: 14px;
+    text-align: left;
+    color: var(--zg-ink);
+    transition: background-color var(--pl-dur) var(--zg-ease);
+  }
+  .pl-row__btn:hover { background: var(--zg-lavender-soft); }
+  .pl-row__btn:active { background: var(--zg-lavender); }
+  .pl-row.is-selected .pl-row__btn,
+  .pl-row__btn[aria-current="true"] { background: var(--zg-lavender); }
+  .pl-row__cover {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--zg-lavender);
+    color: var(--zg-purple);
+  }
+  .pl-row__cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .pl-row__text { display: grid; gap: 1px; min-width: 0; }
+  .pl-row__name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-size: var(--zg-fs-card);
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .pl-row.is-selected .pl-row__name { color: var(--zg-purple-deep); }
+  .pl-row__meta { font-size: var(--zg-fs-xs); color: var(--zg-muted-strong); }
+  .pl .pl-row__end { width: 18px; height: 18px; color: var(--zg-purple); opacity: 0.8; }
+  .pl-row.is-pending .pl-row__end { color: var(--zg-muted); }
+
+  /* ── «Lugares por ubicar»: discreto, plegado de entrada ── */
+  .pl-pending { margin-top: 8px; padding-top: 6px; border-top: var(--zg-line); }
+  .pl-pending__toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding-inline: 10px;
+    border-radius: 12px;
+    font-size: var(--zg-fs-small);
+    font-weight: 500;
+    color: var(--zg-muted-strong);
+    text-align: left;
+  }
+  .pl-pending__toggle:hover { background: var(--zg-lavender-soft); color: var(--zg-purple-deep); }
+  .pl-pending__toggle.is-static { margin: 0; cursor: default; font-family: var(--zg-font-ui); letter-spacing: 0; line-height: 1.4; }
+  .pl-pending__toggle.is-static:hover { background: none; color: var(--zg-muted-strong); }
+  .pl .pl-pending__chev { width: 16px; height: 16px; transition: transform var(--pl-dur) var(--zg-ease); }
+  .pl-pending__toggle[aria-expanded="true"] .pl-pending__chev { transform: rotate(90deg); }
+  .pl-pending__count {
+    margin-left: auto;
+    min-width: 24px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--zg-rose);
+    color: var(--zg-purple-deep);
+    font-size: var(--zg-fs-xs);
+    font-weight: 600;
+    text-align: center;
+  }
+  .pl-pending__hint { padding: 0 10px 6px; font-size: var(--zg-fs-xs); line-height: 1.4; color: var(--zg-muted); }
+
+  /* ── Estados vacíos y de error del panel ───────── */
+  .pl-state { display: grid; justify-items: center; gap: 8px; padding: 28px 18px; text-align: center; }
+  .pl-state__title { font-family: var(--zg-font-display); font-size: 1.125rem; font-weight: 600; line-height: 1.25; }
+  .pl-state__hint { font-size: var(--zg-fs-small); line-height: 1.45; color: var(--zg-muted-strong); max-width: 30ch; }
+  .pl-state .zg-btn { margin-top: 6px; }
+
+  /* ── Escritorio ────────────────────────────────── */
+  @media (min-width: 900px) {
+    .pl { padding-bottom: var(--zg-sp-2); }
+    .pl-head { padding-block: var(--zg-sp-4) var(--zg-sp-3); }
+    .pl-sub { font-size: var(--zg-fs-body); white-space: normal; }
+    .pl-head__search { display: none; }
+    .pl-work {
+      display: grid;
+      grid-template-columns: clamp(300px, 26vw, 360px) minmax(0, 1fr);
+      gap: var(--zg-sp-4);
+      height: var(--pl-work-h);
+    }
+  }
+}

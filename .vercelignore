@@ -1,0 +1,49 @@
+# Lo que NO se sube a Vercel (ni siquiera desplegando desde este equipo con la CLI). El backend solo necesita server.js, server/, content/,
+# package*.json, vercel.json y los archivos públicos. data/ se deja a propósito: sin Supabase configurado, el backend lee de ahí las
+# suscripciones; en la web está bloqueado (vercel.json y server/public-files.js). Ver docs/publishing.md.
+
+# Grabaciones, transcripciones y cualquier audio o video
+VOZ*
+*.mp3
+*.m4a
+*.aac
+*.wav
+*.flac
+*.ogg
+*.opus
+*.mkv
+*.mp4
+*.mov
+*.webm
+*.srt
+*.vtt
+*.transcripcion.*
+*.transcript.*
+transcripciones/
+privado/
+
+# Borradores, documentos, pruebas, herramientas, historia y originales
+private/
+content-drafts/
+docs/
+tests/
+tools/
+sql/
+archive/
+originales/
+.artifacts/
+dist/
+.claude/
+.vscode/
+.github/
+
+# Entorno, copias y restos
+.env
+.env.*
+*.bak
+*.log
+*.tmp
+*.zip
+*.rar
+*.7z
+*.local.md

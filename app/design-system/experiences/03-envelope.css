@@ -1,0 +1,71 @@
+/* Experiencias especiales — el sobre cerrado y su apertura (solo transform y opacity; sin animaciones permanentes). */
+@layer views {
+  .ex-env { display: grid; justify-items: center; gap: 22px; }
+  .ex-envelope {
+    --ex-env-w: min(78vw, 380px);
+    position: relative;
+    display: block;
+    inline-size: var(--ex-env-w);
+    aspect-ratio: 3 / 2;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    perspective: 900px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ex-envelope > span { position: absolute; display: block; }
+  .ex-envelope__back { inset: 0; border-radius: 10px; background: color-mix(in srgb, var(--zg-rose) 88%, var(--zg-pink)); box-shadow: var(--zg-shadow-2); }
+  .ex-envelope__card {
+    inset: 9% 7% 14%;
+    border-radius: 6px;
+    background: var(--ex-paper);
+    opacity: 0; /* cerrado, la carta no se asoma entre la solapa y el bolsillo */
+    transition: transform 760ms var(--zg-ease) 140ms, opacity 120ms linear;
+    z-index: 2;
+  }
+  .ex-envelope__front {
+    inset: 0;
+    z-index: 3;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--zg-rose) 94%, var(--zg-white));
+    clip-path: polygon(0 100%, 0 30%, 50% 66%, 100% 30%, 100% 100%);
+  }
+  .ex-envelope__flap {
+    inset: 0 0 auto 0;
+    block-size: 66%;
+    z-index: 4;
+    background: color-mix(in srgb, var(--zg-pink) 30%, var(--zg-rose));
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    border-radius: 10px 10px 0 0;
+    transform-origin: 50% 0;
+    transition: transform 700ms var(--zg-ease), z-index 0s 350ms;
+  }
+  .ex-envelope > .ex-seal {                                /* más específico que `.ex-envelope > span`: si no, el corazón del sello quedaba descentrado */
+    position: absolute;
+    inset-inline-start: 50%;
+    inset-block-start: 50%;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    inline-size: 15%;
+    min-inline-size: 44px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--zg-pink);
+    color: var(--zg-white);
+    box-shadow: 0 2px 8px rgb(25 21 31 / 0.25);
+    transform: translate(-50%, -50%);
+    transition: opacity 260ms var(--zg-ease), transform 260ms var(--zg-ease);
+  }
+  .ex-seal svg { inline-size: 52%; block-size: 52%; }
+  .ex-env__prompt { margin: 0; color: color-mix(in srgb, var(--zg-white) 82%, transparent); font-size: 0.9375rem; letter-spacing: 0.02em; }
+  .ex-envelope:hover .ex-envelope__flap { transform: rotateX(8deg); }
+
+  .ex-stage[data-stage="opening"] .ex-envelope { pointer-events: none; }
+  .ex-stage[data-stage="opening"] .ex-envelope__flap { transform: rotateX(180deg); z-index: 1; }
+  .ex-stage[data-stage="opening"] .ex-envelope__card { opacity: 1; transform: translateY(-46%); }
+  .ex-stage[data-stage="opening"] .ex-seal { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+  .ex-stage[data-stage="opening"] .ex-env__prompt { opacity: 0; transition: opacity 200ms var(--zg-ease); }
+}

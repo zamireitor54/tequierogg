@@ -1,0 +1,267 @@
+/* Experiencias especiales — la carta con voz: sobre con cinta y lectura narrada (cabecera, fotos, carta, controles y «Opciones»).
+   Solo transform y opacidad se animan; nada corre mientras la lectura está en pausa. Disposiciones por pantalla: 07-reader-screens.css. */
+@layer views {
+  /* ── Cinta atada al sobre ─────────────────────────────────────────────────────────────────── */
+  .ex-envelope--ribbon .ex-envelope__ribbon { inset: 0; z-index: 6; pointer-events: none; }
+  .ex-ribbon__v, .ex-ribbon__h, .ex-ribbon__bow, .ex-ribbon__tail { position: absolute; display: block; }
+  .ex-ribbon__v, .ex-ribbon__h {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--zg-pink) 82%, var(--zg-white)), var(--zg-pink) 45%, color-mix(in srgb, var(--zg-pink) 80%, var(--zg-purple)));
+    box-shadow: 0 1px 3px rgb(25 21 31 / 0.22);
+    transition: transform 520ms var(--zg-ease), opacity 420ms var(--zg-ease);
+  }
+  .ex-ribbon__v { inset-block: 0; inset-inline-start: 50%; inline-size: 7%; transform: translateX(-50%); transform-origin: 50% 0; }
+  .ex-ribbon__h {
+    inset-inline: 0; inset-block-start: 50%; block-size: 11%; transform: translateY(-50%); transform-origin: 0 50%;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--zg-pink) 82%, var(--zg-white)), var(--zg-pink) 45%, color-mix(in srgb, var(--zg-pink) 80%, var(--zg-purple)));
+  }
+  /* El lazo: dos vueltas huecas, dos puntas que caen y el sello como nudo */
+  .ex-ribbon__bow {
+    box-sizing: border-box;
+    inset-block-start: 50%;
+    inline-size: 20%;
+    aspect-ratio: 1.6 / 1;
+    border: clamp(7px, 2.4vw, 11px) solid var(--zg-pink);
+    border-color: color-mix(in srgb, var(--zg-pink) 80%, var(--zg-white)) var(--zg-pink) color-mix(in srgb, var(--zg-pink) 80%, var(--zg-purple)) var(--zg-pink);
+    filter: drop-shadow(0 2px 3px rgb(25 21 31 / 0.22));
+    transition: transform 520ms var(--zg-ease), opacity 380ms var(--zg-ease);
+  }
+  .ex-ribbon__bow--l { inset-inline-end: 51%; border-radius: 55% 45% 35% 65% / 62% 55% 45% 38%; transform: translateY(-82%) rotate(20deg); transform-origin: 100% 85%; }
+  .ex-ribbon__bow--r { inset-inline-start: 51%; border-radius: 45% 55% 65% 35% / 55% 62% 38% 45%; transform: translateY(-82%) rotate(-20deg); transform-origin: 0 85%; }
+  .ex-ribbon__tail {
+    inset-block-start: 52%;
+    inline-size: 6.5%;
+    block-size: 31%;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--zg-pink) 80%, var(--zg-purple)), var(--zg-pink) 55%);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+    transform-origin: 50% 0;
+    transition: transform 520ms var(--zg-ease), opacity 380ms var(--zg-ease);
+  }
+  .ex-ribbon__tail--l { inset-inline-start: 43.5%; transform: rotate(34deg); }
+  .ex-ribbon__tail--r { inset-inline-start: 50%; transform: rotate(-34deg); }
+  .ex-envelope--ribbon .ex-seal { z-index: 7; }
+
+  /* Apertura: primero se desata la cinta, luego se levanta la solapa y sube la carta. */
+  .ex-envelope--ribbon .ex-envelope__flap { transition: transform 700ms var(--zg-ease) 520ms, z-index 0s 880ms; }
+  .ex-envelope--ribbon .ex-envelope__card { transition: transform 900ms var(--zg-ease) 900ms, opacity 120ms linear 900ms; }
+  .ex-stage[data-stage="opening"] .ex-ribbon__v { transform: translateX(-50%) scaleY(0.04); opacity: 0; }
+  .ex-stage[data-stage="opening"] .ex-ribbon__h { transform: translateY(-50%) scaleX(0.04); opacity: 0; }
+  .ex-stage[data-stage="opening"] .ex-ribbon__bow--l { transform: translate(55%, -70%) rotate(-30deg) scale(0.2); opacity: 0; }
+  .ex-stage[data-stage="opening"] .ex-ribbon__bow--r { transform: translate(-55%, -70%) rotate(30deg) scale(0.2); opacity: 0; }
+  .ex-stage[data-stage="opening"] .ex-ribbon__tail--l { transform: translate(-60%, 60%) rotate(60deg); opacity: 0; }
+  .ex-stage[data-stage="opening"] .ex-ribbon__tail--r { transform: translate(60%, 60%) rotate(-60deg); opacity: 0; }
+  .ex-stage[data-stage="opening"] .ex-envelope--ribbon .ex-seal { transition-delay: 260ms; }
+
+  /* ── Cabecera de la lectura ───────────────────────────────────────────────────────────────────
+     Tres columnas: los laterales miden lo mismo para que la dedicatoria quede centrada de verdad. «Seguir luego» y «Opciones» son
+     translúcidos (vidrio sobre la noche) y la dedicatoria va manuscrita con una línea pequeña debajo. */
+  .ex-stage--carta .ex-bar {
+    position: relative;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+    grid-template-areas: "close head end" "close sub end";
+    align-items: center;
+    column-gap: 10px;
+    min-block-size: 44px;
+    padding: calc(8px + var(--zg-safe-top)) calc(12px + var(--zg-safe-right)) 6px calc(12px + var(--zg-safe-left));
+  }
+  .ex-stage--carta .nx-close { grid-area: close; justify-self: start; }
+  .nx-head { display: contents; }
+  .nx-head__ded { grid-area: head; align-self: end; max-inline-size: 100%; margin: 0; overflow: hidden; font-family: var(--zg-font-script); font-size: clamp(1.45rem, 1.1rem + 1.2vw, 2.1rem); line-height: 1.05; color: color-mix(in srgb, var(--zg-pink) 55%, var(--zg-white)); text-align: center; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 12px rgb(233 141 186 / 0.28); }
+  .nx-head__sub { grid-area: sub; align-self: start; margin: 0; font: 500 0.625rem/1.4 var(--zg-font-ui); letter-spacing: 0.14em; text-transform: uppercase; text-align: center; color: color-mix(in srgb, var(--zg-white) 62%, transparent); white-space: nowrap; }
+  .ex-stage--carta .ex-badge.ex-sr { padding: 0; border: 0; }
+  .ex-stage--carta:not([data-stage="reader"], [data-stage="finale"]) :is(.nx-head__ded, .nx-head__sub) { display: none; }
+  .nx-bar__end { grid-area: end; display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-inline-size: 44px; }
+  .ex-stage--carta .nx-more { display: none; }
+  .ex-stage--carta[data-stage="reader"] .nx-more { display: grid; }
+  .ex-stage--carta:not([data-stage="continue"], [data-stage="finale"]) .nx-reset { display: none; }
+  /* Vidrio: borde de 1 px, fondo apenas blanco y desenfoque suave detrás */
+  .ex-stage--carta :is(.nx-close, .nx-more) {
+    border: 1px solid color-mix(in srgb, var(--zg-white) 20%, transparent);
+    background: color-mix(in srgb, var(--zg-white) 7%, transparent);
+    color: color-mix(in srgb, var(--zg-white) 92%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    transition: background-color var(--zg-dur-fast) var(--zg-ease), border-color var(--zg-dur-fast) var(--zg-ease), transform var(--zg-dur-fast) var(--zg-ease);
+  }
+  .ex-stage--carta :is(.nx-close, .nx-more):hover { border-color: color-mix(in srgb, var(--zg-white) 34%, transparent); background: color-mix(in srgb, var(--zg-white) 14%, transparent); }
+  .ex-stage--carta :is(.nx-close, .nx-more):active { transform: scale(0.96); }
+  .ex-stage--carta .nx-close .ex-i svg { inline-size: 18px; block-size: 18px; stroke-width: 1.5; }
+  .ex-stage--carta .nx-more[aria-expanded="true"] { border-color: color-mix(in srgb, var(--zg-pink) 60%, transparent); background: color-mix(in srgb, var(--zg-pink) 18%, transparent); }
+  /* Teléfonos: «Seguir luego» y «Opciones» arriba; la dedicatoria y su línea pequeña debajo, centradas a todo el ancho */
+  @media (max-width: 599px) {
+    .ex-stage--carta .ex-bar { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "close . end" "head head head" "sub sub sub"; row-gap: 0; }
+    .nx-head__ded { margin-block-start: 2px; font-size: 1.6rem; }
+  }
+  @media (max-height: 700px) and (max-width: 599px) { .nx-head__sub { display: none; } }   /* poca altura: la hoja manda */
+  @media (max-height: 600px) and (max-width: 599px) { .nx-head__ded { display: none; } }
+
+  /* ── «Opciones» ─────────────────────────────────────────────────────────────────────────────── */
+  .nx-menu {
+    position: absolute;
+    z-index: 20;
+    inset-block-start: calc(100% + 4px);
+    inset-inline-end: calc(12px + var(--zg-safe-right));
+    box-sizing: border-box;
+    display: grid;
+    gap: 2px;
+    inline-size: min(300px, calc(100vw - 24px));
+    max-block-size: calc(100dvh - 96px);
+    overflow-y: auto;
+    padding: 8px;
+    border: 1px solid color-mix(in srgb, var(--zg-white) 16%, transparent);
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--zg-night) 82%, var(--zg-purple-deep));
+    color: var(--zg-white);
+    box-shadow: 0 22px 48px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06);
+    transform-origin: 100% 0;
+    animation: nx-menu-in 180ms var(--zg-ease) both;
+  }
+  @keyframes nx-menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+  .nx-opt { display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-block-size: 48px; padding: 6px 12px; border: 0; border-radius: 14px; background: transparent; color: var(--zg-white); font: 500 0.875rem/1.3 var(--zg-font-ui); text-align: start; cursor: pointer; }
+  .nx-opt:hover { background: color-mix(in srgb, var(--zg-white) 9%, transparent); }
+  .nx-opt .ex-i { display: grid; place-items: center; inline-size: 32px; block-size: 32px; border-radius: 10px; background: color-mix(in srgb, var(--zg-white) 8%, transparent); color: color-mix(in srgb, var(--zg-pink) 55%, var(--zg-white)); }
+  .nx-opt .ex-i svg { inline-size: 18px; block-size: 18px; }
+  .nx-opt[aria-pressed="true"] { background: color-mix(in srgb, var(--zg-white) 12%, transparent); }
+  .nx-opt[aria-pressed="true"]::after { content: ""; flex: none; inline-size: 8px; block-size: 8px; margin-inline-start: auto; border-radius: 50%; background: var(--zg-pink); }
+  .nx-vol { display: grid; grid-template-columns: 44px auto minmax(0, 1fr); align-items: center; gap: 8px; margin-block-start: 4px; padding: 4px 12px 2px 4px; border-block-start: 1px solid color-mix(in srgb, var(--zg-white) 10%, transparent); }
+  .nx-vol__b { display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--zg-white); cursor: pointer; }
+  .nx-vol__t { font: 500 0.875rem/1.3 var(--zg-font-ui); }
+  .nx-vol__r { inline-size: 100%; min-inline-size: 0; min-block-size: 44px; accent-color: var(--zg-pink); cursor: pointer; }
+  /* ── Lectura ──────────────────────────────────────────────────────────────────────────────────
+     Teléfono: fotos arriba, la carta a la medida de su página y los controles abajo. Las fotos nunca tapan palabras. */
+  .ex-stage[data-stage="reader"] .ex-scene { overflow: hidden; align-items: stretch; padding: 2px calc(12px + var(--zg-safe-right)) calc(8px + var(--zg-safe-bottom)) calc(12px + var(--zg-safe-left)); }
+  .nx { --nx-ink: var(--zg-ink); --nx-rose-ink: #a13e70; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; inline-size: min(100%, 1560px); block-size: 100%; min-block-size: 0; margin: 0 auto; animation: ex-fade 600ms var(--zg-ease) both; }
+  .ex-scene > .nx { margin-block: 0; }
+  .nx-main { position: relative; flex: 1 1 0; display: flex; flex-direction: column; justify-content: safe center; gap: 10px; min-block-size: 0; }
+
+  /* ── Fotografías: cada composición es una capa; cambia con un fundido ─────────────────────── */
+  .nx-stage { position: relative; flex: 0 100 clamp(150px, 29vh, 260px); flex-basis: clamp(150px, 29dvh, 260px); min-inline-size: 0; min-block-size: 124px; }
+  .nx-comp { position: absolute; inset: 0; }
+  .nx-set { position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 4px; opacity: 0; transition: opacity 900ms ease-in-out; }
+  .nx-set.is-on { opacity: 1; }
+  .nx-set.is-off { transition-duration: 650ms; }
+  .nx-set[data-layout="collage"] { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .nx-set[data-layout="collage"][data-count="3"] .nx-slot[data-slot="a"] { grid-column: 1; grid-row: 1 / 3; }
+  .nx-set[data-layout="collage"][data-count="3"] .nx-slot:not([data-slot="a"]) { grid-column: 2; }
+  .nx-slot { container-type: size; display: grid; place-items: center; min-inline-size: 0; min-block-size: 0; }
+  /* El marco se calcula con la forma real de la foto: nunca se recorta ni se deforma, y deja aire para su inclinación. */
+  .nx-pic {
+    --nx-frame: 5px;
+    --nx-cap: 0px;
+    box-sizing: border-box;
+    inline-size: min(calc(100cqw - 16px), calc((100cqh - 18px - 2 * var(--nx-frame) - var(--nx-cap)) * var(--ar) + 2 * var(--nx-frame)));
+    margin: 0;
+    padding: var(--nx-frame);
+    border-radius: 3px;
+    background: var(--zg-white);
+    box-shadow: 0 10px 24px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.28);
+    transform: rotate(var(--rot, 0deg));
+    transition: transform 1100ms var(--zg-ease);
+  }
+  .nx-pic--cap { --nx-cap: 2.1rem; padding-block-end: 0; }
+  .nx-pic img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: var(--ar); object-fit: cover; background: var(--zg-lavender); }
+  .nx-pic__cap { display: grid; place-items: center; box-sizing: border-box; block-size: calc(var(--nx-cap) + var(--nx-frame)); padding: 0 2px 3px; overflow: hidden; text-align: center; font-family: var(--zg-font-script); font-size: clamp(0.95rem, 0.75rem + 0.8vw, 1.5rem); line-height: 1.05; color: var(--zg-purple-deep); }
+  .nx-set:not(.is-on, .is-off) .nx-pic { transform: rotate(var(--rot, 0deg)) translateY(14px) scale(0.98); }
+  /* Momentos de solo palabras: un corazón pequeño y, a veces, una dedicatoria. */
+  .nx-orn { grid-column: 1 / -1; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 0 16px; text-align: center; }
+  .nx-orn__heart { display: grid; place-items: center; inline-size: 76px; block-size: 76px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--zg-pink) 30%, transparent), transparent); color: var(--zg-pink); }
+  .nx-orn__heart svg { inline-size: 32px; block-size: 32px; }
+  .nx-orn__text { margin: 0; font-family: var(--zg-font-script); font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.4rem); line-height: 1.15; color: var(--ex-ivory); }
+
+  /* ── La carta: mide lo que mide su página ─────────────────────────────────────────────────── */
+  .nx-paper {
+    --nx-pad: 18px;
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    inline-size: 100%;
+    max-inline-size: 700px;
+    min-block-size: min(190px, 100%);
+    margin-inline: auto;
+    border: 1px solid rgb(140 112 82 / 0.22);
+    border-radius: 8px;
+    background:
+      radial-gradient(120% 70% at 12% 0%, rgb(255 255 255 / 0.65), transparent 62%),
+      repeating-linear-gradient(0deg, rgb(122 94 62 / 0.022) 0 1px, transparent 1px 4px),
+      linear-gradient(176deg, var(--ex-ivory), color-mix(in srgb, var(--ex-ivory) 90%, var(--ex-ivory-deep)));
+    color: var(--nx-ink);
+    box-shadow: 0 14px 34px rgb(0 0 0 / 0.38), 0 2px 5px rgb(0 0 0 / 0.24);
+  }
+  /* Marcapáginas de cinta y un filete fino: es una carta, no una ventana de texto. */
+  .nx-paper::before { content: ""; position: absolute; z-index: 2; inset-block-start: -5px; inset-inline-end: 18px; inline-size: 12px; block-size: 36px; background: linear-gradient(90deg, var(--ex-cherry-deep), var(--ex-cherry) 55%, var(--ex-cherry-deep)); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); pointer-events: none; }
+  .nx-paper::after { content: ""; position: absolute; inset: 6px; border: 1px solid color-mix(in srgb, var(--ex-cherry) 16%, transparent); border-radius: 4px; pointer-events: none; }
+  .nx-paper__head { flex: none; display: grid; justify-items: center; gap: 1px; padding: 12px 44px 0; }
+  .nx-paper__to { margin: 0; font-family: var(--zg-font-script); font-size: clamp(1.45rem, 1.15rem + 1.2vw, 2.15rem); line-height: 1.1; color: var(--ex-cherry-deep); }
+  .nx-paper__head::after { content: ""; inline-size: 88px; block-size: 7px; background: radial-gradient(circle, var(--zg-pink) 2.5px, transparent 3px), linear-gradient(90deg, transparent, color-mix(in srgb, var(--ex-cherry) 34%, transparent) 30%, transparent 44%, transparent 56%, color-mix(in srgb, var(--ex-cherry) 34%, transparent) 70%, transparent) center / 100% 1px no-repeat; }
+  .nx-sheet { flex: 0 1 auto; min-block-size: 0; margin: 2px 7px 7px; padding: 8px calc(var(--nx-pad) - 7px) 6px; overflow-y: auto; overscroll-behavior: contain; }
+  .nx-paper:has(.nx-foot > :not([hidden])) .nx-sheet { margin-block-end: 0; }
+  /* Solo cuando hay más texto del que cabe: las líneas entran y salen sin cortarse en seco. */
+  .nx-sheet[data-over="true"] { -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 18px), transparent); }
+  .nx-sheet:focus { outline: none; }
+  .nx-text { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "Noto Serif", Georgia, serif; font-size: clamp(1.0625rem, 0.82rem + 1.1vw, 1.25rem); line-height: 1.58; overflow-wrap: break-word; }
+  .nx-page.is-entering { animation: nx-page 520ms var(--zg-ease) both; }
+  @keyframes nx-page { from { opacity: 0; transform: translateY(8px); } }
+  .nx-para { margin: 0 0 0.8em; }
+  .nx-para:last-child { margin-bottom: 0; }
+  /* Las palabras que faltan guardan su sitio sin verse, seleccionarse ni leerse en voz alta. */
+  .nx-w { visibility: hidden; opacity: 0; transition: opacity 360ms var(--zg-ease), visibility 0s linear 360ms; }
+  .nx-w.is-in, .nx-seg.is-past .nx-w { visibility: visible; opacity: 1; transition: opacity 360ms var(--zg-ease); }
+  .nx-g { border-radius: 3px; }
+  .nx-w.is-now .nx-g { background: rgb(233 141 186 / 0.26); box-shadow: 0 0 0 3px rgb(233 141 186 / 0.26); }
+  .ex-stage[data-all="true"] .nx-w { visibility: visible; opacity: 1; transition: none; }
+  .ex-stage[data-all="true"] .nx-page + .nx-page { margin-block-start: 1em; }
+  /* Realces: color y peso fijos desde el principio (nada se recoloca al aparecer). Contraste AA sobre marfil. */
+  .nx-h-idea { color: var(--zg-purple-deep); font-weight: 600; }
+  .nx-h-amor { color: var(--ex-cherry); font-weight: 600; }
+  .nx-h-ternura { color: var(--nx-rose-ink); font-style: italic; }
+  .nx-w.nx-h-linea:not(.nx-h-end-linea), .nx-h-end-linea .nx-g { text-decoration: underline 1px rgb(161 62 112 / 0.65); text-underline-offset: 0.22em; }
+  .nx-w.nx-h-fondo:not(.nx-h-end-fondo), .nx-h-end-fondo .nx-g { background: rgb(233 141 186 / 0.17); }
+
+  .nx-notice, .nx-done { margin: 0 0 12px; font-family: var(--zg-font-ui); font-size: var(--zg-fs-small); line-height: 1.5; color: var(--zg-muted-strong); }
+  .nx-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 6px 12px; border-radius: var(--zg-r-control); background: var(--zg-lavender-soft); }
+  .nx-notice__t { padding-block: 5px; }
+  .nx-notice__b { min-block-size: 44px; padding: 0 4px; border: 0; background: none; color: var(--zg-purple-deep); font: 600 13px/1 var(--zg-font-ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .nx-done { margin: 14px 0 0; font-family: var(--zg-font-display); font-style: italic; font-size: 1.0625rem; color: var(--zg-purple-deep); }
+
+  .nx-foot { position: relative; z-index: 1; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 8px 7px; }
+  .nx-foot:not(:has(> :not([hidden]))) { display: none; }
+  .nx-follow { min-block-size: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--zg-purple); color: var(--zg-white); font: 500 13px/1 var(--zg-font-ui); cursor: pointer; }
+  .nx-pager { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; }
+  .nx-pager__b { display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--zg-purple-deep); cursor: pointer; }
+  .nx-pager__b:hover:not(:disabled) { background: var(--zg-lavender); }
+  .nx-pager__b:disabled { opacity: 0.3; cursor: default; }
+  .nx-pager__b .ex-i svg { inline-size: 20px; block-size: 20px; }
+  .nx-pager__t { min-inline-size: 7.5em; text-align: center; font-family: var(--zg-font-ui); font-size: 0.75rem; font-variant-numeric: tabular-nums; color: var(--zg-muted-strong); }
+
+  /* ── Controles: siempre a la vista, sin tapar nada ───────────────────────────────────────── */
+  .nx-controls { position: relative; z-index: 1; flex: none; align-self: center; box-sizing: border-box; display: grid; inline-size: min(100%, 640px); padding: 2px 14px 8px; border: 1px solid color-mix(in srgb, var(--zg-white) 14%, transparent); border-radius: 20px; background: color-mix(in srgb, var(--zg-night) 76%, var(--zg-purple-deep)); color: var(--zg-white); }
+  .nx-row--time { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+  .nx-row--main { display: flex; align-items: center; justify-content: center; gap: 16px; }
+  .nx-time { min-inline-size: 3.2ch; font-variant-numeric: tabular-nums; font-size: 0.8125rem; color: color-mix(in srgb, var(--zg-white) 82%, transparent); text-align: center; }
+  .nx-play { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: 50px; min-inline-size: 150px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--zg-purple); color: var(--zg-white); font: 600 0.9375rem/1 var(--zg-font-ui); cursor: pointer; box-shadow: 0 0 0 1px color-mix(in srgb, var(--zg-white) 30%, transparent); }
+  .nx-play:hover { background: color-mix(in srgb, var(--zg-purple) 86%, var(--zg-white)); }
+  .nx-play .ex-i svg { inline-size: 22px; block-size: 22px; }
+  .nx-skip { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-block-size: 44px; min-inline-size: 58px; padding: 0 10px; border: 1px solid color-mix(in srgb, var(--zg-white) 24%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--zg-white) 7%, transparent); color: var(--zg-white); font: 500 0.8125rem/1 var(--zg-font-ui); cursor: pointer; }
+  .nx-skip:hover { background: color-mix(in srgb, var(--zg-white) 16%, transparent); }
+  .nx-skip .ex-i svg { inline-size: 18px; block-size: 18px; }
+  .nx-slider { inline-size: 100%; min-block-size: 44px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; --nx-pct: 0%; }
+  .nx-slider::-webkit-slider-runnable-track { block-size: 5px; border-radius: 999px; background: linear-gradient(90deg, var(--zg-pink) var(--nx-pct), color-mix(in srgb, var(--zg-white) 24%, transparent) var(--nx-pct)); }
+  .nx-slider::-moz-range-track { block-size: 5px; border-radius: 999px; background: color-mix(in srgb, var(--zg-white) 24%, transparent); }
+  .nx-slider::-moz-range-progress { block-size: 5px; border-radius: 999px; background: var(--zg-pink); }
+  .nx-slider::-webkit-slider-thumb { -webkit-appearance: none; inline-size: 18px; block-size: 18px; margin-block-start: -6.5px; border: 2px solid var(--zg-white); border-radius: 50%; background: var(--zg-purple); }
+  .nx-slider::-moz-range-thumb { inline-size: 14px; block-size: 14px; border: 2px solid var(--zg-white); border-radius: 50%; background: var(--zg-purple); }
+  .nx-controls :focus-visible, .nx-menu :focus-visible { outline: 3px solid var(--zg-pink); outline-offset: 2px; }
+  .nx-paper :focus-visible { outline: 3px solid var(--zg-purple); outline-offset: 2px; }
+  .nx-sheet:focus-visible { outline-offset: -3px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nx, .nx-menu, .nx-page.is-entering { animation: none; }
+    .nx-w, .nx-w.is-in, .nx-seg.is-past .nx-w, .nx-set, .nx-pic, .ex-ribbon__v, .ex-ribbon__h, .ex-ribbon__bow, .ex-ribbon__tail { transition: none; }
+  }
+  html[data-motion="reduce"] .nx, html[data-motion="reduce"] .nx-menu, html[data-motion="reduce"] .nx-page.is-entering { animation: none; }
+  html[data-motion="reduce"] .nx-w, html[data-motion="reduce"] .nx-w.is-in, html[data-motion="reduce"] .nx-seg.is-past .nx-w, html[data-motion="reduce"] .nx-set, html[data-motion="reduce"] .nx-pic, html[data-motion="reduce"] .ex-ribbon__v, html[data-motion="reduce"] .ex-ribbon__h, html[data-motion="reduce"] .ex-ribbon__bow, html[data-motion="reduce"] .ex-ribbon__tail { transition: none; }
+}

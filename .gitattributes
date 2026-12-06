@@ -1,0 +1,6 @@
+# Los scripts de shell deben conservar LF (con CRLF, bash falla en Windows)
+*.sh text eol=lf
+# Textos históricos: siempre LF, para que su huella no dependa del equipo
+content/historico/*.js text eol=lf
+# La línea base de esos textos se compara byte a byte
+tests/fixtures/letters-baseline.json text eol=lf

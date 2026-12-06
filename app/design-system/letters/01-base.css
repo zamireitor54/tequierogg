@@ -1,0 +1,99 @@
+/* Cartas 2.0 · base: tokens propios, cabecera de página, buscador, botones y piezas compartidas.
+ * Todo en @layer views; los colores salen de tokens.css. Prefijo lt-. Las dos únicas piezas nuevas de color están documentadas aquí:
+ *   --lt-paper       papel marfil cálido (blanco + ~4 % de arena): fondo del lector y de las notas de papel. Valor #FFFAF2.
+ *   --lt-paper-edge  filete del papel (#F1E7D6), solo bordes finos. */
+@layer views {
+  .lt,
+  .lt-reader,
+  .lt-editor {
+    --lt-paper: #fffaf2;
+    --lt-paper-edge: #f1e7d6;
+    --lt-desk: var(--zg-lavender-soft);
+    --lt-r: 24px;
+    --lt-r-sm: 16px;
+    --lt-tint: color-mix(in srgb, var(--zg-purple) 14%, var(--zg-white));
+    --lt-line-soft: color-mix(in srgb, var(--zg-purple) 22%, var(--zg-white));
+  }
+
+  .lt { padding-bottom: var(--zg-sp-6); }
+  .lt [hidden] { display: none; }
+  .lt .zg-icon { width: 20px; height: 20px; }
+
+  /* ── Cabecera de página ──────────────────────────────────────────────── */
+  .lt-head { display: grid; gap: var(--zg-sp-4); padding-block: var(--zg-sp-5) var(--zg-sp-5); }
+  .lt-title {
+    font-size: clamp(2.25rem, 1.5rem + 3.6vw, 4rem);
+    line-height: 1.02;
+    font-weight: 600;
+    letter-spacing: -0.018em;
+    text-wrap: balance;
+  }
+  .lt-title em { font-style: italic; font-weight: 500; color: var(--zg-purple); }
+  .lt-sub { margin-top: var(--zg-sp-2); max-width: 44ch; color: var(--zg-muted-strong); font-size: var(--zg-fs-body); line-height: 1.5; }
+  @media (min-width: 900px) {
+    .lt-head { grid-template-columns: minmax(0, 1fr) minmax(220px, 360px); align-items: end; padding-block: var(--zg-sp-8) var(--zg-sp-6); gap: var(--zg-sp-8); }
+  }
+
+  /* ── Buscador compacto ───────────────────────────────────────────────── */
+  .lt-search { position: relative; display: block; }
+  .lt-search__icon { position: absolute; inset: 0 auto 0 14px; display: grid; place-items: center; color: var(--zg-muted); pointer-events: none; }
+  .lt-search__input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 44px 0 44px;
+    border: 1px solid var(--zg-border);
+    border-radius: 999px;
+    background: var(--zg-white);
+    color: var(--zg-ink);
+    font-size: var(--zg-fs-small);
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color var(--zg-dur-fast) var(--zg-ease), box-shadow var(--zg-dur-fast) var(--zg-ease);
+  }
+  .lt-search__input::placeholder { color: var(--zg-muted); }
+  .lt-search__input:hover { border-color: var(--lt-line-soft); }
+  .lt-search__input:focus-visible { outline: none; border-color: var(--zg-purple); box-shadow: 0 0 0 3px var(--zg-purple-tint); }
+  .lt-search__input::-webkit-search-cancel-button { display: none; }
+  .lt-search__clear { position: absolute; inset: 1px 1px 1px auto; width: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--zg-muted); }
+  .lt-search__clear:hover { color: var(--zg-purple-deep); background: var(--zg-lavender); }
+
+  /* ── Piezas compartidas ──────────────────────────────────────────────── */
+  .lt-back {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: -8px; padding-inline: 8px 12px;
+    border-radius: 999px; color: var(--zg-purple-deep); font-size: var(--zg-fs-small); font-weight: 500;
+    transition: background-color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .lt-back:hover { background: var(--zg-lavender); }
+  .lt-eyebrow { font-size: var(--zg-fs-xs); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--zg-purple); }
+  .lt-section-title { font-size: var(--zg-fs-section); font-weight: 600; }
+  .lt-muted { color: var(--zg-muted-strong); }
+  .lt-chip {
+    display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: 999px;
+    background: var(--zg-lavender); color: var(--zg-purple-deep); font-size: var(--zg-fs-xs); font-weight: 600; white-space: nowrap;
+  }
+  .lt-iconbtn {
+    display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; color: var(--zg-ink);
+    transition: background-color var(--zg-dur-fast) var(--zg-ease), color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .lt-iconbtn:hover { background: var(--zg-lavender); color: var(--zg-purple-deep); }
+  .lt-iconbtn:disabled { opacity: 0.35; pointer-events: none; }
+  .lt-pill {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 var(--zg-sp-4); border-radius: 999px;
+    border: 1px solid var(--zg-border); background: var(--zg-white); color: var(--zg-purple-deep); font-size: var(--zg-fs-small); font-weight: 500;
+    transition: background-color var(--zg-dur-fast) var(--zg-ease), border-color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .lt-pill:hover { background: var(--zg-lavender); border-color: var(--lt-line-soft); }
+  .lt-pill .zg-icon { width: 18px; height: 18px; }
+  .lt-notice { margin-top: var(--zg-sp-4); padding: var(--zg-sp-3) var(--zg-sp-4); border-radius: var(--lt-r-sm); background: var(--zg-lavender-soft); color: var(--zg-muted-strong); font-size: var(--zg-fs-small); }
+  .lt-state { display: grid; justify-items: center; gap: var(--zg-sp-3); padding: var(--zg-sp-12) var(--zg-sp-4); text-align: center; color: var(--zg-muted-strong); }
+  .lt-state__title { font-family: var(--zg-font-display); font-style: italic; font-size: var(--zg-fs-section); color: var(--zg-ink); }
+  .lt-empty__art { width: 96px; height: auto; fill: none; stroke: var(--lt-line-soft); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Texto de una carta: siempre textContent; los saltos de línea del original se respetan y nada se reescribe */
+  .lt-prose { font-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem); line-height: 1.8; color: var(--zg-ink); }
+  .lt-prose p { margin: 0 0 1.1em; white-space: pre-line; overflow-wrap: break-word; text-wrap: pretty; }
+  .lt-prose p:last-child { margin-bottom: 0; }
+
+  @keyframes lt-fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}

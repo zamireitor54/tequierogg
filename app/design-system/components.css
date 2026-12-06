@@ -1,0 +1,198 @@
+/* ZAMGE 2.0 · Componentes reutilizables */
+@layer components {
+  /* ── Icono lineal (SVG inline, familia Lucide) ── */
+  .zg-icon {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* ── Botones ──────────────────────────────────── */
+  .zg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--zg-sp-2);
+    min-height: 44px;
+    padding: 0 var(--zg-sp-5);
+    border-radius: var(--zg-r-control);
+    border: 1px solid transparent;
+    font-weight: 500;
+    font-size: var(--zg-fs-small);
+    line-height: 1;
+    white-space: nowrap;
+    transition: background-color var(--zg-dur-fast) var(--zg-ease), color var(--zg-dur-fast) var(--zg-ease),
+      border-color var(--zg-dur-fast) var(--zg-ease), transform var(--zg-dur-fast) var(--zg-ease);
+  }
+  .zg-btn:active { transform: scale(0.98); }
+  .zg-btn .zg-icon { width: 18px; height: 18px; }
+  .zg-btn--primary { background: var(--zg-purple); color: var(--zg-white); }
+  .zg-btn--primary:hover { background: var(--zg-purple-deep); }
+  .zg-btn--secondary { background: var(--zg-white); color: var(--zg-purple-deep); border-color: var(--zg-border); }
+  .zg-btn--secondary:hover { background: var(--zg-lavender); }
+  .zg-btn--ghost { color: var(--zg-purple); padding-inline: var(--zg-sp-3); }
+  .zg-btn--ghost:hover { background: var(--zg-lavender); }
+  .zg-btn--pill { border-radius: 999px; }
+
+  /* Enlace de texto con área táctil amplia */
+  .zg-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: var(--zg-sp-1);
+    color: var(--zg-purple);
+    font-size: var(--zg-fs-small);
+    font-weight: 500;
+  }
+  .zg-link:hover { color: var(--zg-purple-deep); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ── Cabecera de sección ──────────────────────── */
+  .zg-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--zg-sp-3);
+    min-height: 32px;
+    margin-bottom: var(--zg-sp-2);
+  }
+  .zg-section-title { font-size: var(--zg-fs-section); }
+
+  /* ── Superficies ──────────────────────────────── */
+  .zg-card {
+    background: var(--zg-white);
+    border: var(--zg-line);
+    border-radius: var(--zg-r-card);
+  }
+  .zg-empty {
+    padding: var(--zg-sp-6) var(--zg-sp-4);
+    text-align: center;
+    color: var(--zg-muted);
+    font-size: var(--zg-fs-small);
+    background: var(--zg-white);
+    border: 1px dashed var(--zg-border);
+    border-radius: var(--zg-r-card);
+  }
+  .zg-empty .zg-btn { margin-top: var(--zg-sp-3); }
+  /* El «Cargando…» del router se pinta antes de que la vista tenga estilos: con el margen de párrafo empujaba la página 13 px */
+  .zg-loading { margin: 0; }
+
+  /* ── Lista de filas (menús, ajustes) ──────────── */
+  .zg-list {
+    background: var(--zg-white);
+    border: var(--zg-line);
+    border-radius: var(--zg-r-card);
+    overflow: hidden;
+  }
+  .zg-row {
+    display: flex;
+    align-items: center;
+    gap: var(--zg-sp-3);
+    width: 100%;
+    min-height: 60px;
+    padding: var(--zg-sp-2) var(--zg-sp-4);
+    text-align: left;
+    color: var(--zg-ink);
+    transition: background-color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .zg-row + .zg-row { border-top: var(--zg-line); }
+  .zg-row:hover { background: var(--zg-bg); }
+  .zg-row:active { background: var(--zg-lavender); }
+  .zg-row__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--zg-r-control);
+    background: var(--zg-lavender);
+    color: var(--zg-purple-deep);
+  }
+  .zg-row__icon--rose { background: var(--zg-rose); }
+  .zg-row__icon .zg-icon { width: 22px; height: 22px; }
+  .zg-row__text { flex: 1; min-width: 0; }
+  .zg-row__title { display: block; font-size: var(--zg-fs-card); font-weight: 500; line-height: 1.3; }
+  .zg-row__sub { display: block; margin-top: 1px; font-size: var(--zg-fs-xs); color: var(--zg-muted); line-height: 1.35; }
+  .zg-row__chev { width: 18px; height: 18px; color: var(--zg-muted); }
+
+  /* ── Hoja inferior / diálogo (elemento <dialog> nativo) ──
+   * Capa superior del navegador: nada flota por encima, el foco queda atrapado
+   * y el fondo se vuelve inerte sin código extra. */
+  .zg-sheet {
+    box-sizing: border-box;
+    flex-direction: column;
+    width: 100%;
+    max-width: 100%;
+    max-height: min(88dvh, 760px);
+    margin: auto 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--zg-r-panel) var(--zg-r-panel) 0 0;
+    background: var(--zg-white);
+    color: var(--zg-ink);
+    box-shadow: var(--zg-shadow-2);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  .zg-sheet[open] { display: flex; animation: zg-sheet-in var(--zg-dur-slow) var(--zg-ease) both; }
+  .zg-sheet::backdrop { background: var(--zg-ink-scrim); animation: zg-fade var(--zg-dur) var(--zg-ease) both; }
+  .zg-sheet__head {
+    display: flex;
+    align-items: center;
+    gap: var(--zg-sp-3);
+    padding: var(--zg-sp-3) var(--zg-sp-3) var(--zg-sp-3) var(--zg-sp-5);
+    border-bottom: var(--zg-line);
+  }
+  .zg-sheet__title { flex: 1; font-size: var(--zg-fs-section); }
+  .zg-sheet__body {
+    padding: var(--zg-sp-4) var(--zg-sp-5) calc(var(--zg-sp-5) + var(--zg-safe-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .zg-sheet__foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--zg-sp-2);
+    padding: var(--zg-sp-3) var(--zg-sp-5) calc(var(--zg-sp-3) + var(--zg-safe-bottom));
+    border-top: var(--zg-line);
+  }
+
+  @keyframes zg-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes zg-fade { from { opacity: 0; } to { opacity: 1; } }
+
+  @media (min-width: 768px) {
+    .zg-sheet {
+      width: min(560px, calc(100% - 48px));
+      margin: auto;
+      border-radius: var(--zg-r-panel);
+    }
+    .zg-sheet[open] { animation-name: zg-dialog-in; }
+    @keyframes zg-dialog-in { from { transform: translateY(8px) scale(0.98); opacity: 0; } to { transform: none; opacity: 1; } }
+  }
+
+  /* Bloquea el scroll de la página mientras hay una hoja o un modal abierto */
+  html:has(dialog[open]),
+  html.zg-modal-open { overflow: hidden; scrollbar-gutter: stable; }
+
+  /* ── Lista de mensajes (hojas de "pequeños detalles") ── */
+  .zg-msglist { display: grid; gap: var(--zg-sp-3); }
+  .zg-msg {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--zg-sp-3);
+    padding: var(--zg-sp-3) var(--zg-sp-4);
+    background: var(--zg-bg);
+    border: var(--zg-line);
+    border-radius: var(--zg-r-card);
+    font-size: var(--zg-fs-card);
+    line-height: 1.55;
+    white-space: pre-line;
+  }
+  .zg-msg__n { color: var(--zg-purple); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .zg-msg--solo { grid-template-columns: 1fr; text-align: center; padding: var(--zg-sp-8) var(--zg-sp-5); }
+  .zg-msg--solo .zg-msg__text { font-family: var(--zg-font-display); font-style: italic; font-size: 1.25rem; line-height: 1.45; color: var(--zg-ink); }
+}

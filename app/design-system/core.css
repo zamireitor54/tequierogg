@@ -1,0 +1,1612 @@
+/* GENERADO por tools/build-css.mjs — NO editar a mano.
+ * Fuentes (en este orden): tokens.css, fonts.css, base.css, layout.css, components.css, home.css, utilities.css.
+ * Edita los archivos fuente y ejecuta: node tools/build-css.mjs */
+
+/* ── tokens.css ───────────────────────────────────────── */
+/* ZAMGE 2.0 · Tokens del sistema de diseño
+ *
+ * Este archivo se carga PRIMERO: fija el orden de las capas de cascada.
+ *   reset      → normalización mínima
+ *   tokens…utilities → cada capa posterior gana a las anteriores
+ * Resultado: sin guerras de especificidad ni !important.
+ */
+@layer reset, tokens, base, layout, components, views, utilities;
+
+@layer tokens {
+  :root {
+    color-scheme: light;
+
+    /* ── Color oficial ─────────────────────────────── */
+    --zg-white: #ffffff;          /* superficies principales */
+    --zg-bg: #fcfafd;             /* fondo general */
+    --zg-purple: #7945b8;         /* identidad y acciones */
+    --zg-purple-deep: #59318b;    /* estados activos y énfasis */
+    --zg-pink: #e98dba;           /* detalles románticos (decorativo, no para texto) */
+    --zg-ink: #19151f;            /* texto principal */
+    --zg-muted: #79717f;          /* texto secundario */
+    --zg-lavender: #f1eaf9;       /* superficies secundarias */
+    --zg-lavender-soft: #f5eef9;  /* superficie romántica de Inicio (lavanda + blanco) */
+    --zg-rose: #fcecf3;           /* detalles y fondos suaves */
+    --zg-border: #ede6f1;         /* separadores */
+    --zg-night: #100d1b;          /* universo oscuro */
+    --zg-danger: #b3261e;         /* estado funcional: errores y acciones destructivas (nunca decorativo; ≥ 4,5:1 sobre blanco) */
+
+    /* Derivados (mezclas, no colores nuevos) */
+    --zg-purple-tint: color-mix(in srgb, var(--zg-purple) 12%, transparent);
+    --zg-ink-scrim: color-mix(in srgb, var(--zg-ink) 42%, transparent);
+    --zg-pink-soft: color-mix(in srgb, var(--zg-pink) 34%, var(--zg-white));   /* forma orgánica detrás de la foto */
+    --zg-muted-strong: color-mix(in srgb, var(--zg-muted) 78%, var(--zg-ink)); /* texto pequeño sobre lavanda/rosa (≥ 4,5:1) */
+
+    /* ── Tipografía ────────────────────────────────── */
+    --zg-font-ui: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --zg-font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+    --zg-font-script: "Sacramento", "Segoe Script", cursive;
+
+    /* Escala fluida: móvil (390 px) → escritorio (1440 px) */
+    --zg-fs-display: clamp(1.875rem, 1.1rem + 3.4vw, 3.625rem);   /* 30 → 58 px */
+    --zg-fs-page: clamp(1.5rem, 1.2rem + 1.1vw, 2.25rem);          /* 24 → 36 px */
+    --zg-fs-section: clamp(1.125rem, 1rem + 0.6vw, 1.625rem);      /* 18 → 26 px */
+    --zg-fs-card: clamp(0.875rem, 0.84rem + 0.2vw, 1rem);          /* 14 → 16 px */
+    --zg-fs-body: clamp(0.9375rem, 0.9rem + 0.15vw, 1.0625rem);    /* 15 → 17 px */
+    --zg-fs-small: 0.8125rem;                                      /* 13 px */
+    --zg-fs-xs: 0.75rem;                                           /* 12 px */
+    --zg-fs-nav: 0.6875rem;                                        /* 11 px */
+
+    /* ── Espaciado (escala 4/8/12/16/20/24/32/40/48) ── */
+    --zg-sp-1: 4px;
+    --zg-sp-2: 8px;
+    --zg-sp-3: 12px;
+    --zg-sp-4: 16px;
+    --zg-sp-5: 20px;
+    --zg-sp-6: 24px;
+    --zg-sp-8: 32px;
+    --zg-sp-10: 40px;
+    --zg-sp-12: 48px;
+    --zg-section-gap: 24px;                             /* separación entre secciones */
+
+    /* ── Bordes y superficies ──────────────────────── */
+    --zg-r-control: 12px;
+    --zg-r-card: 16px;
+    --zg-r-photo: 18px;
+    --zg-r-panel: 24px;
+    --zg-r-hero: 18px;             /* panel de bienvenida (20 px desde 1200 px) */
+    --zg-line: 1px solid var(--zg-border);
+    --zg-shadow-1: 0 1px 2px rgb(25 21 31 / 0.04), 0 6px 20px rgb(25 21 31 / 0.05);
+    --zg-shadow-2: 0 2px 6px rgb(25 21 31 / 0.06), 0 18px 48px rgb(25 21 31 / 0.14);
+
+    /* ── Movimiento ────────────────────────────────── */
+    --zg-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --zg-dur-fast: 160ms;
+    --zg-dur: 220ms;
+    --zg-dur-slow: 320ms;
+
+    /* ── Medidas de la estructura ──────────────────── */
+    --zg-header-h: 56px;
+    --zg-nav-h: 64px;
+    --zg-safe-top: env(safe-area-inset-top, 0px);
+    --zg-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --zg-safe-left: env(safe-area-inset-left, 0px);
+    --zg-safe-right: env(safe-area-inset-right, 0px);
+
+    /* ── Layout por propósito (docs/design-system.md «Layout y anchos») ──
+     * Un único contenedor de página: la cabecera lo usa siempre y las vistas `wide` ocupan el mismo ancho (el de Inicio aprobado).
+     * `read` y `form` son columnas centradas más estrechas para texto largo y formularios. La variante la declara la vista (data-layout). */
+    --zg-page-max: 1840px;                                           /* ancho útil de una vista wide */
+    --zg-page-gutter: 16px;                                          /* margen exterior: 12 · 16 · 24 · 32 · 44 según el ancho */
+    --zg-page-outer: calc(var(--zg-page-max) + 2 * var(--zg-page-gutter));
+    --zg-read-max: 760px;                                            /* texto largo y lectura */
+    --zg-read-outer: calc(var(--zg-read-max) + 2 * var(--zg-page-gutter));
+    --zg-form-max: 680px;                                            /* formularios y ajustes */
+    --zg-form-outer: calc(var(--zg-form-max) + 2 * var(--zg-page-gutter));
+    --zg-home-gap: 12px;
+
+    /* Alias de los nombres anteriores (home.css y código antiguo): en código nuevo se usan los --zg-page-* */
+    --zg-home-max: var(--zg-page-max);
+    --zg-home-gutter: var(--zg-page-gutter);
+    --zg-gutter: var(--zg-page-gutter);
+    --zg-max: var(--zg-page-outer);
+
+    /* ── Escala centralizada de z-index ────────────── */
+    --zg-z-base: 1;
+    --zg-z-header: 100;
+    --zg-z-nav: 110;
+    --zg-z-overlay: 1000;   /* modales y hojas (también los modales antiguos vía bridge) */
+    --zg-z-toast: 1200;
+  }
+
+  @media (max-width: 339px) {
+    :root { --zg-page-gutter: 12px; }
+  }
+  @media (min-width: 768px) {
+    :root { --zg-section-gap: 32px; --zg-page-gutter: 24px; --zg-home-gap: 16px; }
+  }
+  @media (min-width: 1024px) {
+    :root {
+      --zg-section-gap: 40px;
+      --zg-header-h: 72px;
+      --zg-nav-h: 0px;
+    }
+  }
+  @media (min-width: 1200px) {
+    :root { --zg-home-gap: 18px; --zg-r-hero: 20px; }
+  }
+  @media (min-width: 1400px) {
+    :root { --zg-page-gutter: 32px; }
+  }
+  @media (min-width: 1700px) {
+    :root { --zg-page-gutter: 44px; }
+  }
+}
+
+/* ── fonts.css ───────────────────────────────────────── */
+/* ZAMGE — fuentes autoalojadas (subconjunto latino: cubre español).
+ * Generado por tools/fetch-fonts.mjs a partir de Google Fonts. No editar a mano.
+ * Poppins 400/500/600/700 · Playfair Display variable 400..700 (normal e itálica) · Sacramento 400.
+ * Las rutas son relativas a este archivo (app/design-system/). */
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/poppins-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/poppins-500.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/poppins-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('fonts/poppins-700.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('fonts/playfair-display-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('fonts/playfair-display-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Sacramento';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/sacramento-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ── base.css ───────────────────────────────────────── */
+/* ZAMGE 2.0 · Reset, base y tipografía
+ * Las reglas sobre elementos HTML (h1, p, a, button…) se limitan a `.zg-native`
+ * para no pisar los módulos antiguos montados en vistas "legacy".
+ */
+@layer reset {
+  :where(.zg-native, .zg-native *, .zg-native *::before, .zg-native *::after) {
+    box-sizing: border-box;
+  }
+  :where(.zg-native) :where(h1, h2, h3, h4, p, figure, blockquote, dl, dd, ul, ol) { margin: 0; }
+  :where(.zg-native) :where(ul, ol) { padding: 0; list-style: none; }
+  :where(.zg-native) :where(img, svg, picture, video, canvas) { display: block; max-width: 100%; }
+  :where(.zg-native) :where(button, input, select, textarea) { font: inherit; color: inherit; }
+  :where(.zg-native) button { padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  :where(.zg-native) a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    background: var(--zg-bg);
+    scroll-padding-top: calc(var(--zg-header-h) + var(--zg-safe-top) + 12px);
+  }
+
+  body {
+    margin: 0;
+    background: var(--zg-bg);
+    color: var(--zg-ink);
+    font-family: var(--zg-font-ui);
+    font-size: var(--zg-fs-body);
+    font-weight: 400;
+    line-height: 1.5;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :where(.zg-native) :where(h1, h2, h3, h4) {
+    font-family: var(--zg-font-display);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.005em;
+    color: var(--zg-ink);
+    text-wrap: balance;
+  }
+  :where(.zg-native) p { text-wrap: pretty; }
+
+  :focus-visible {
+    outline: 2px solid var(--zg-purple);
+    outline-offset: 2px;
+  }
+
+  ::selection { background: var(--zg-lavender); color: var(--zg-purple-deep); }
+
+  /* Enlace para saltar la navegación */
+  .zg-skip {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: var(--zg-z-toast);
+    padding: 10px 14px;
+    border-radius: var(--zg-r-control);
+    background: var(--zg-purple-deep);
+    color: var(--zg-white);
+    font-size: var(--zg-fs-small);
+    transform: translateY(-200%);
+  }
+  .zg-skip:focus { transform: none; }
+}
+
+/* ── layout.css ───────────────────────────────────────── */
+/* ZAMGE 2.0 · Estructura: cabecera, navegación, contenedor de vistas */
+@layer layout {
+  /* ── Cabecera ─────────────────────────────────── */
+  .zg-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--zg-z-header);
+    background: var(--zg-white);
+    border-bottom: var(--zg-line);
+    padding-top: var(--zg-safe-top);
+  }
+  /* La cabecera usa SIEMPRE el contenedor de página (el mismo que Inicio y las vistas `wide`): al cambiar de sección no se mueve nada.
+   * Ninguna vista ni variante de layout puede cambiarla (docs/design-system.md «Layout y anchos»). */
+  .zg-header__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--zg-sp-2);
+    height: var(--zg-header-h);
+    max-width: var(--zg-page-outer);
+    margin-inline: auto;
+    padding-inline: max(var(--zg-page-gutter), var(--zg-safe-left)) max(var(--zg-page-gutter), var(--zg-safe-right));
+  }
+  .zg-header__spacer { flex: 1; }
+
+  .zg-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+  }
+  .zg-logo__mark { height: 38px; width: auto; }
+  .zg-logo__word {
+    font-family: var(--zg-font-display);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    letter-spacing: 0.14em;
+    color: var(--zg-purple-deep);
+  }
+
+  .zg-header__actions { display: flex; align-items: center; gap: 2px; }
+
+  /* Botón de icono: área táctil mínima de 44×44 */
+  .zg-iconbtn {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: var(--zg-ink);
+    transition: background-color var(--zg-dur-fast) var(--zg-ease), color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .zg-iconbtn:hover { background: var(--zg-lavender); color: var(--zg-purple-deep); }
+  .zg-iconbtn:active { background: var(--zg-lavender); }
+  .zg-iconbtn[aria-current="page"], .zg-iconbtn.is-active { color: var(--zg-purple); }
+  .zg-iconbtn .zg-icon { width: 22px; height: 22px; }
+
+  /* Punto de estado de la cuenta (sesión iniciada) */
+  .zg-iconbtn[data-signed-in="true"]::after {
+    content: "";
+    position: absolute;
+    right: 9px;
+    bottom: 9px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--zg-purple);
+    border: 2px solid var(--zg-white);
+  }
+
+  /* ── Navegación superior (solo escritorio) ────── */
+  .zg-nav-top { display: none; }
+
+  /* ── Navegación inferior (móvil) ──────────────── */
+  .zg-nav-bottom {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: var(--zg-z-nav);
+    background: var(--zg-white);
+    border-top: var(--zg-line);
+    padding-bottom: var(--zg-safe-bottom);
+    padding-inline: var(--zg-safe-left) var(--zg-safe-right);
+  }
+  .zg-nav-bottom__list {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: var(--zg-nav-h);
+  }
+  .zg-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 44px;
+    color: var(--zg-muted);
+    font-size: var(--zg-fs-nav);
+    font-weight: 500;
+    line-height: 1.1;
+    transition: color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .zg-nav-item .zg-icon { width: 24px; height: 24px; }
+  /* Con letra muy grande las etiquetas de la barra no empujan la página: crecen hasta donde cabe su columna */
+  .zg-nav-bottom .zg-nav-item { min-width: 0; font-size: min(var(--zg-fs-nav), 4vw); }
+  .zg-nav-bottom .zg-nav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .zg-nav-item[aria-current="page"] { color: var(--zg-purple); font-weight: 600; }
+  .zg-nav-item:hover { color: var(--zg-purple-deep); }
+
+  /* ── Contenedor principal ─────────────────────── */
+  .zg-main {
+    display: block;
+    box-sizing: border-box;   /* el relleno inferior no suma al alto mínimo (evita ~25 px de scroll sobrante) */
+    min-height: calc(100dvh - var(--zg-header-h) - var(--zg-safe-top) - 1px);   /* 1px = borde inferior de la cabecera */
+    padding-bottom: calc(var(--zg-nav-h) + var(--zg-safe-bottom) + var(--zg-sp-4));
+  }
+  .zg-main:focus { outline: none; }
+
+  /* Contenedor de página. Su ancho sigue a la variante de layout de la vista que lo contiene (data-layout en la raíz de la vista, que
+   * escribe el router; sin declarar = wide). Los modificadores --wide/--read/--form/--bleed fuerzan una variante concreta. */
+  .zg-container {
+    --zg-container-max: var(--zg-page-outer);
+    --zg-container-pad: var(--zg-page-gutter);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--zg-container-max);
+    margin-inline: auto;
+    padding-inline: max(var(--zg-container-pad), var(--zg-safe-left)) max(var(--zg-container-pad), var(--zg-safe-right));
+  }
+  :where([data-layout="read"]) .zg-container { --zg-container-max: var(--zg-read-outer); }
+  :where([data-layout="form"]) .zg-container { --zg-container-max: var(--zg-form-outer); }
+  :where([data-layout="immersive"]) .zg-container { --zg-container-max: none; --zg-container-pad: 0px; }
+  .zg-container--wide { --zg-container-max: var(--zg-page-outer); --zg-container-pad: var(--zg-page-gutter); }
+  .zg-container--read { --zg-container-max: var(--zg-read-outer); --zg-container-pad: var(--zg-page-gutter); }
+  .zg-container--form { --zg-container-max: var(--zg-form-outer); --zg-container-pad: var(--zg-page-gutter); }
+  .zg-container--bleed { --zg-container-max: none; --zg-container-pad: 0px; }
+
+  /* ── Vistas ───────────────────────────────────── */
+  .zg-view { display: block; }
+  .zg-view[hidden] { display: none; }
+  .zg-view.is-entering { animation: zg-view-in var(--zg-dur) var(--zg-ease) both; }
+
+  @keyframes zg-view-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* Vista nativa genérica: cabecera de página */
+  .zg-page { padding-block: var(--zg-sp-4) var(--zg-sp-8); }
+  .zg-page__head { display: flex; align-items: center; gap: var(--zg-sp-2); margin-bottom: var(--zg-sp-4); }
+  .zg-page__title { font-size: var(--zg-fs-page); }
+  .zg-page__lead { margin-top: var(--zg-sp-1); color: var(--zg-muted); font-size: var(--zg-fs-small); }
+
+  /* ── Escritorio ───────────────────────────────── */
+  @media (min-width: 1024px) {
+    .zg-nav-bottom { display: none; }
+    .zg-nav-top {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--zg-sp-1);
+      flex: 1;
+    }
+    .zg-nav-top .zg-nav-item {
+      flex-direction: row;
+      gap: 8px;
+      min-height: 44px;
+      padding-inline: 14px;
+      border-radius: 999px;
+      font-size: min(0.875rem, 1.4vw);
+    }
+    .zg-nav-top .zg-nav-item .zg-icon { width: 20px; height: 20px; }
+    .zg-nav-top .zg-nav-item[aria-current="page"] { background: var(--zg-lavender); color: var(--zg-purple-deep); }
+    .zg-header__spacer { display: none; }
+    .zg-logo__mark { height: 44px; }
+    .zg-main { padding-bottom: var(--zg-sp-6); }
+    html[data-view="home"] .zg-main { padding-bottom: 0; }   /* Inicio ya deja su propio margen inferior: sin scroll sobrante cuando todo cabe */
+  }
+}
+
+/* ── components.css ───────────────────────────────────────── */
+/* ZAMGE 2.0 · Componentes reutilizables */
+@layer components {
+  /* ── Icono lineal (SVG inline, familia Lucide) ── */
+  .zg-icon {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* ── Botones ──────────────────────────────────── */
+  .zg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--zg-sp-2);
+    min-height: 44px;
+    padding: 0 var(--zg-sp-5);
+    border-radius: var(--zg-r-control);
+    border: 1px solid transparent;
+    font-weight: 500;
+    font-size: var(--zg-fs-small);
+    line-height: 1;
+    white-space: nowrap;
+    transition: background-color var(--zg-dur-fast) var(--zg-ease), color var(--zg-dur-fast) var(--zg-ease),
+      border-color var(--zg-dur-fast) var(--zg-ease), transform var(--zg-dur-fast) var(--zg-ease);
+  }
+  .zg-btn:active { transform: scale(0.98); }
+  .zg-btn .zg-icon { width: 18px; height: 18px; }
+  .zg-btn--primary { background: var(--zg-purple); color: var(--zg-white); }
+  .zg-btn--primary:hover { background: var(--zg-purple-deep); }
+  .zg-btn--secondary { background: var(--zg-white); color: var(--zg-purple-deep); border-color: var(--zg-border); }
+  .zg-btn--secondary:hover { background: var(--zg-lavender); }
+  .zg-btn--ghost { color: var(--zg-purple); padding-inline: var(--zg-sp-3); }
+  .zg-btn--ghost:hover { background: var(--zg-lavender); }
+  .zg-btn--pill { border-radius: 999px; }
+
+  /* Enlace de texto con área táctil amplia */
+  .zg-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: var(--zg-sp-1);
+    color: var(--zg-purple);
+    font-size: var(--zg-fs-small);
+    font-weight: 500;
+  }
+  .zg-link:hover { color: var(--zg-purple-deep); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ── Cabecera de sección ──────────────────────── */
+  .zg-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--zg-sp-3);
+    min-height: 32px;
+    margin-bottom: var(--zg-sp-2);
+  }
+  .zg-section-title { font-size: var(--zg-fs-section); }
+
+  /* ── Superficies ──────────────────────────────── */
+  .zg-card {
+    background: var(--zg-white);
+    border: var(--zg-line);
+    border-radius: var(--zg-r-card);
+  }
+  .zg-empty {
+    padding: var(--zg-sp-6) var(--zg-sp-4);
+    text-align: center;
+    color: var(--zg-muted);
+    font-size: var(--zg-fs-small);
+    background: var(--zg-white);
+    border: 1px dashed var(--zg-border);
+    border-radius: var(--zg-r-card);
+  }
+  .zg-empty .zg-btn { margin-top: var(--zg-sp-3); }
+  /* El «Cargando…» del router se pinta antes de que la vista tenga estilos: con el margen de párrafo empujaba la página 13 px */
+  .zg-loading { margin: 0; }
+
+  /* ── Lista de filas (menús, ajustes) ──────────── */
+  .zg-list {
+    background: var(--zg-white);
+    border: var(--zg-line);
+    border-radius: var(--zg-r-card);
+    overflow: hidden;
+  }
+  .zg-row {
+    display: flex;
+    align-items: center;
+    gap: var(--zg-sp-3);
+    width: 100%;
+    min-height: 60px;
+    padding: var(--zg-sp-2) var(--zg-sp-4);
+    text-align: left;
+    color: var(--zg-ink);
+    transition: background-color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .zg-row + .zg-row { border-top: var(--zg-line); }
+  .zg-row:hover { background: var(--zg-bg); }
+  .zg-row:active { background: var(--zg-lavender); }
+  .zg-row__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--zg-r-control);
+    background: var(--zg-lavender);
+    color: var(--zg-purple-deep);
+  }
+  .zg-row__icon--rose { background: var(--zg-rose); }
+  .zg-row__icon .zg-icon { width: 22px; height: 22px; }
+  .zg-row__text { flex: 1; min-width: 0; }
+  .zg-row__title { display: block; font-size: var(--zg-fs-card); font-weight: 500; line-height: 1.3; }
+  .zg-row__sub { display: block; margin-top: 1px; font-size: var(--zg-fs-xs); color: var(--zg-muted); line-height: 1.35; }
+  .zg-row__chev { width: 18px; height: 18px; color: var(--zg-muted); }
+
+  /* ── Hoja inferior / diálogo (elemento <dialog> nativo) ──
+   * Capa superior del navegador: nada flota por encima, el foco queda atrapado
+   * y el fondo se vuelve inerte sin código extra. */
+  .zg-sheet {
+    box-sizing: border-box;
+    flex-direction: column;
+    width: 100%;
+    max-width: 100%;
+    max-height: min(88dvh, 760px);
+    margin: auto 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--zg-r-panel) var(--zg-r-panel) 0 0;
+    background: var(--zg-white);
+    color: var(--zg-ink);
+    box-shadow: var(--zg-shadow-2);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  .zg-sheet[open] { display: flex; animation: zg-sheet-in var(--zg-dur-slow) var(--zg-ease) both; }
+  .zg-sheet::backdrop { background: var(--zg-ink-scrim); animation: zg-fade var(--zg-dur) var(--zg-ease) both; }
+  .zg-sheet__head {
+    display: flex;
+    align-items: center;
+    gap: var(--zg-sp-3);
+    padding: var(--zg-sp-3) var(--zg-sp-3) var(--zg-sp-3) var(--zg-sp-5);
+    border-bottom: var(--zg-line);
+  }
+  .zg-sheet__title { flex: 1; font-size: var(--zg-fs-section); }
+  .zg-sheet__body {
+    padding: var(--zg-sp-4) var(--zg-sp-5) calc(var(--zg-sp-5) + var(--zg-safe-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .zg-sheet__foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--zg-sp-2);
+    padding: var(--zg-sp-3) var(--zg-sp-5) calc(var(--zg-sp-3) + var(--zg-safe-bottom));
+    border-top: var(--zg-line);
+  }
+
+  @keyframes zg-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes zg-fade { from { opacity: 0; } to { opacity: 1; } }
+
+  @media (min-width: 768px) {
+    .zg-sheet {
+      width: min(560px, calc(100% - 48px));
+      margin: auto;
+      border-radius: var(--zg-r-panel);
+    }
+    .zg-sheet[open] { animation-name: zg-dialog-in; }
+    @keyframes zg-dialog-in { from { transform: translateY(8px) scale(0.98); opacity: 0; } to { transform: none; opacity: 1; } }
+  }
+
+  /* Bloquea el scroll de la página mientras hay una hoja o un modal abierto */
+  html:has(dialog[open]),
+  html.zg-modal-open { overflow: hidden; scrollbar-gutter: stable; }
+
+  /* ── Lista de mensajes (hojas de "pequeños detalles") ── */
+  .zg-msglist { display: grid; gap: var(--zg-sp-3); }
+  .zg-msg {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--zg-sp-3);
+    padding: var(--zg-sp-3) var(--zg-sp-4);
+    background: var(--zg-bg);
+    border: var(--zg-line);
+    border-radius: var(--zg-r-card);
+    font-size: var(--zg-fs-card);
+    line-height: 1.55;
+    white-space: pre-line;
+  }
+  .zg-msg__n { color: var(--zg-purple); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .zg-msg--solo { grid-template-columns: 1fr; text-align: center; padding: var(--zg-sp-8) var(--zg-sp-5); }
+  .zg-msg--solo .zg-msg__text { font-family: var(--zg-font-display); font-style: italic; font-size: 1.25rem; line-height: 1.45; color: var(--zg-ink); }
+}
+
+/* ── home.css ───────────────────────────────────────── */
+/* ZAMGE 2.0 · Vista Inicio — composición editorial con el mensaje del día
+ * Móvil primero (390 px). Sin animaciones decorativas permanentes. El contenido decide su altura (sin filas vacías ni alturas fijas que recorten texto).
+ *   · móvil  (< 768)     encabezado compacto → mensaje → calendario (semana) → portada → tiempo + accesos → cuadernos → detalles
+ *   · tablet (768–1023)  una columna: mensaje (foto a la izquierda) → calendario del mes · portada ancha · tiempo | accesos · cuadernos 6/12 + detalles 6/12
+ *   · (1024–1199)        mensaje 7/12 + calendario 5/12 · el resto como en tablet
+ *   · escritorio (≥ 1200) fila 1: mensaje 8/12 + calendario 4/12 · fila 2: portada 7/12 + [tiempo, accesos] 5/12 · fila 3: cuadernos 6/12 + detalles 6/12
+ */
+@layer views {
+  .home { padding-block: var(--zg-sp-3) var(--zg-sp-2); }
+
+  .home-wrap {
+    width: 100%;
+    max-width: calc(var(--zg-home-max) + 2 * var(--zg-home-gutter));   /* 1840 px de contenido útil */
+    margin-inline: auto;
+    padding-inline: max(var(--zg-home-gutter), var(--zg-safe-left)) max(var(--zg-home-gutter), var(--zg-safe-right));
+  }
+
+  .home-bento {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--zg-home-gap);
+  }
+  .home-bento > * { min-width: 0; }
+
+  /* ── Encabezado compacto ──────────────────────── */
+  .home-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--zg-sp-2) var(--zg-sp-3); min-height: 40px; }   /* con letra grande el botón baja de línea en vez de salirse */
+  .home-greeting {
+    flex: 1 1 11ch;
+    min-width: 0;
+    margin: 0;
+    font-family: var(--zg-font-display);
+    font-size: clamp(1.1875rem, 1.05rem + 0.7vw, 1.625rem);
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.005em;
+    color: var(--zg-purple-deep);
+    text-wrap: balance;
+  }
+  .home-surprise { position: relative; flex: none; max-width: 100%; margin-inline-start: auto; min-height: 40px; padding-inline: 14px; gap: 6px; border-radius: var(--zg-r-control); font-size: 0.8125rem; }
+  .home-surprise .zg-icon { width: 16px; height: 16px; }
+  .home-surprise::after { content: ""; position: absolute; inset: -4px; }   /* 40 + 8 = 48 px de área táctil */
+  @media (max-width: 359px) {
+    .home-surprise { padding-inline: 10px; }
+    .home-surprise .zg-icon { display: none; }
+  }
+
+  /* ── Portada: título, dedicatoria y foto impresa ─ */
+  .home-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "photo" "dedic";
+    align-items: center;
+    padding: var(--zg-sp-3) var(--zg-sp-3) var(--zg-sp-4);
+    border-radius: var(--zg-r-hero);
+    background: var(--zg-lavender-soft);
+    overflow: clip;
+    container-type: inline-size;
+  }
+  .home-hero__text { display: contents; }   /* móvil: título y dedicatoria se colocan directamente en la cuadrícula de la portada */
+  .home-title,
+  .home-dedication { position: relative; z-index: 1; }   /* por encima de la forma rosada de la foto */
+  .home-title {
+    grid-area: title;
+    margin: var(--zg-sp-1) 0 0;
+    font-size: clamp(1.75rem, 8.4vw, 2rem);          /* 28 → 32 px */
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.012em;
+    color: var(--zg-ink);
+    text-wrap: balance;
+  }
+  .home-title em { font-style: italic; font-weight: 500; color: var(--zg-purple); }
+
+  /* Fotografía impresa: marco blanco, dedicatoria inferior y una forma orgánica rosada detrás de una esquina */
+  .home-photo { grid-area: photo; position: relative; margin: var(--zg-sp-2) 0 0; }
+  .home-photo__blob {
+    position: absolute;
+    top: -18px;
+    right: -16px;
+    width: 54%;
+    height: 78%;
+    border-radius: 58% 42% 62% 38% / 46% 58% 42% 54%;
+    background: var(--zg-pink-soft);
+    transform: rotate(8deg);
+  }
+  .home-photo__frame {
+    position: relative;
+    padding: 6px 6px 0;
+    border-radius: 16px;
+    background: var(--zg-white);
+    box-shadow: 0 1px 2px rgb(25 21 31 / 0.06), 0 8px 18px rgb(89 49 139 / 0.1);
+    transform: rotate(-1deg);
+  }
+  .home-photo__frame img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2.15 / 1;
+    max-height: 220px;
+    object-fit: cover;
+    object-position: var(--zg-hero-position, 50% 33%);
+    border-radius: 10px;
+    background: var(--zg-lavender);
+  }
+  /* Escenario del crossfade: dos capas como máximo en la misma celda; el marco no cambia de tamaño al rotar */
+  .home-photo__stage { display: grid; border-radius: 10px; overflow: hidden; touch-action: pan-y pinch-zoom; isolation: isolate; contain: paint; }
+  /* Las dos capas (y la dedicatoria) viven SIEMPRE en su propia capa del compositor. Si se promovieran solo al empezar el fundido y se
+     deshicieran al terminar (comportamiento por defecto), cada cambio de foto crearía y borraría capas y repintaría la capa raíz de toda la
+     página justo en esos dos instantes (medido con una traza: pintados de 1440×1333 al inicio y al final de cada transición). */
+  .home-photo__stage > img { grid-area: 1 / 1; will-change: opacity; }
+  .home-photo__stage > img.is-front { z-index: 1; }
+  .home-photo__stage > img.is-back { z-index: 0; opacity: 0; }
+  .home-photo__stage > img.is-incoming { z-index: 2; opacity: 1; transition: opacity var(--zg-hero-fade, 1500ms) ease-in-out; }
+  @media (prefers-reduced-motion: reduce) { .home-photo__stage > img.is-incoming { transition: none; } }
+
+  .home-photo__caption {
+    padding: 2px 8px 0;
+    min-height: 1.15em;                                /* reserva la línea de la dedicatoria */
+    transition: opacity 0.6s ease;
+    font-family: var(--zg-font-script);
+    font-size: 1.25rem;
+    line-height: 1.05;
+    text-align: center;
+    color: var(--zg-purple-deep);
+  }
+  .home-photo__caption.is-swapping { opacity: 0; }
+  .home-photo__caption { will-change: opacity; }
+  @media (prefers-reduced-motion: reduce) { .home-photo__caption { transition: none; } }
+
+  /* Controles de la portada: anterior · pausa · siguiente, centrados bajo la dedicatoria (7 px) y dentro del marco.
+     Con muchas fotos no hay decenas de puntos: solo estos tres botones compactos (20 px, 28 px de zona táctil). */
+  .home-photo__controls { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 6px 0 3px; }
+  .home-photo__controls[hidden] { display: none; }
+  .home-photo__btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    color: var(--zg-purple-deep);
+    background: color-mix(in srgb, var(--zg-lavender) 70%, var(--zg-white));
+    cursor: pointer;
+    transition: background-color var(--zg-dur-fast) var(--zg-ease), color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .home-photo__btn::after { content: ""; position: absolute; inset: -4px; }
+  .home-photo__btn:hover:not(:disabled) { background: var(--zg-lavender); }
+  .home-photo__btn:disabled { opacity: 0.35; cursor: default; }
+  .home-photo__btn[hidden] { display: none; }
+  .home-photo__btn .zg-icon { width: 12px; height: 12px; }
+  .home-photo__pause .zg-icon { width: 9px; height: 9px; fill: currentColor; stroke: none; }
+
+  .home-dedication {
+    grid-area: dedic;
+    margin: var(--zg-sp-2) 0 0;
+    font-family: var(--zg-font-script);
+    font-size: clamp(1.1875rem, 5.2vw, 1.3125rem);     /* Sacramento rinde ópticamente menos: 21 px ≈ 12–13 px de una sans */
+    line-height: 1.15;
+    color: color-mix(in srgb, var(--zg-purple-deep) 72%, var(--zg-ink));   /* trazo fino: un poco más oscuro para que no se desvanezca */
+    text-wrap: balance;
+  }
+  /* ── Mensaje del día ──────────────────────────── */
+  .home-msg {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "label label" "title art" "meta art" "text text" "note note" "more more" "actions actions";   /* el rótulo manuscrito ocupa todo el ancho (una línea); la foto impresa queda junto al día y la fecha */
+    grid-template-rows: auto auto 1fr;                     /* lo que la foto mide de más queda bajo la fecha, no entre el día y la fecha */
+    align-content: start;
+    column-gap: var(--zg-sp-3);
+    padding: var(--zg-sp-4) var(--zg-sp-4) var(--zg-sp-4);
+    border: 1px solid color-mix(in srgb, var(--zg-pink) 26%, var(--zg-rose));
+    border-radius: 20px;
+    background: var(--zg-rose);
+  }
+  /* Foto impresa (Polaroid): sustituye al sobre ilustrado. Borde blanco, ligera inclinación, sombra suave y dedicatoria a mano debajo.
+     La foto es casi cuadrada (10:11) y el marco tiene proporción fija: al cambiar de foto nada se mueve (app/home/polaroid.js). */
+  .home-msg__art { grid-area: art; align-self: start; justify-self: end; width: clamp(96px, 27vw, 118px); margin: 4px 6px 0 0; }
+  .home-polaroid { margin: 0; container-type: inline-size; transform: rotate(3deg); transform-origin: 50% 30%; }
+  .home-polaroid__card {
+    padding: 6px 6px 0;
+    border-radius: 3px;
+    background: var(--zg-white);
+    box-shadow: 0 1px 1px rgb(25 21 31 / 0.08), 0 2px 5px rgb(25 21 31 / 0.08), 0 14px 22px -12px rgb(89 49 139 / 0.4);
+  }
+  .home-polaroid__photo {
+    display: grid;
+    aspect-ratio: 10 / 11;
+    overflow: hidden;
+    isolation: isolate;
+    contain: paint;
+    background: linear-gradient(160deg, var(--zg-lavender-soft), var(--zg-pink-soft));
+    box-shadow: inset 0 0 0 1px rgb(25 21 31 / 0.06);
+  }
+  /* Mientras llega la primera foto (o sin JavaScript) el marco no queda vacío: un corazón suave sobre el papel */
+  .home-polaroid__photo:empty::after {
+    content: "";
+    grid-area: 1 / 1;
+    place-self: center;
+    width: 30%;
+    aspect-ratio: 1;
+    background: color-mix(in srgb, var(--zg-pink) 55%, var(--zg-white));
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .home-polaroid__photo > img { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; will-change: opacity; }
+  .home-polaroid__photo > img.is-front { z-index: 1; }
+  .home-polaroid__photo > img.is-back { z-index: 0; opacity: 0; }
+  .home-polaroid__photo > img.is-incoming { z-index: 2; opacity: 1; transition: opacity var(--zg-polaroid-fade, 900ms) ease-in-out; }
+  .home-polaroid__note {
+    display: grid;
+    place-items: center;
+    height: 26cqi;                                       /* el borde inferior ancho de una Polaroid, proporcional a su ancho */
+    margin: 0;
+    padding: 0 3px 2px;
+    overflow: hidden;
+    white-space: nowrap;
+    font-family: var(--zg-font-script);
+    font-size: clamp(1.0625rem, 16cqi, 1.875rem);        /* Sacramento rinde ópticamente menos: ≈ 12–13 px de una sans */
+    line-height: 1;
+    color: color-mix(in srgb, var(--zg-purple-deep) 78%, var(--zg-ink));
+    transition: opacity 450ms ease;
+    will-change: opacity;
+  }
+  .home-polaroid__note.is-swapping { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { .home-polaroid__photo > img.is-incoming, .home-polaroid__note { transition: none; } }
+
+  .home-msg__body { display: contents; }
+  .home-msg__label {
+    grid-area: label;
+    align-self: end;
+    margin: 0;
+    font-family: var(--zg-font-script);
+    font-size: 1.625rem;                                   /* Sacramento rinde ópticamente menos */
+    line-height: 1;
+    color: var(--zg-purple);
+  }
+  .home-msg__title {
+    grid-area: title;
+    align-self: start;
+    margin: 6px 0 0;
+    font-size: clamp(1.5rem, 6.6vw, 1.875rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.012em;
+    color: var(--zg-ink);
+    font-variant-numeric: lining-nums;
+    text-wrap: balance;
+  }
+  .home-msg__meta {
+    grid-area: meta;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin: var(--zg-sp-3) 0 0;
+    font-size: 0.8125rem;
+    color: var(--zg-muted-strong);
+  }
+  .home-msg__meta:not(:has(> :not([hidden], .home-msg__sk))) { display: none; }
+  .home-msg[data-state="loading"] .home-msg__meta { display: flex; }          /* reserva la fila de chip y fecha antes de que llegue la carta */
+  .home-msg__chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
+    padding: 0 11px;
+    border-radius: 999px;
+    background: var(--zg-white);
+    color: var(--zg-purple-deep);
+    font-size: 0.71875rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .home-msg__chip[hidden], .home-msg__date[hidden] { display: none; }
+  .home-msg__date { font-weight: 500; }
+  .home-msg__text {
+    grid-area: text;
+    margin-top: var(--zg-sp-3);
+    min-height: calc(7.3 * 1.0625rem);                    /* reserva ≈ 5 líneas (5 × 1,62): el texto real llega sin empujar lo de abajo (menos CLS); las frases cortas quedan centradas */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    font-family: var(--zg-font-display);
+    font-size: 1.0625rem;
+    line-height: 1.62;
+    color: var(--zg-ink);
+    text-wrap: pretty;
+  }
+  .home-msg__text p { margin: 0; }
+  .home-msg__text.is-short { font-size: clamp(1.375rem, 1.1rem + 1.2vw, 1.875rem); font-style: italic; line-height: 1.4; }
+  .home-msg__text p + p { margin-top: 0.7em; }
+  .home-msg__text .has-more::after { content: " …"; color: var(--zg-muted-strong); }
+  .home-msg__sk { height: 1em; margin-bottom: 0.7em !important; border-radius: 6px; background: color-mix(in srgb, var(--zg-pink) 20%, var(--zg-white)); }
+  .home-msg__sk:nth-child(2) { width: 68%; }
+  .home-msg:not([data-state="loading"]) .home-msg__sk { display: none; }
+  /* Chip y fecha de relleno: miden como los de un «recuerdo» (el caso habitual), así la fila hace el mismo salto de línea que la real */
+  .home-msg__meta .home-msg__sk { margin: 0 !important; }
+  .home-msg__meta .home-msg__sk--chip { width: 11rem; max-width: 100%; height: 26px; border-radius: 999px; }
+  .home-msg__meta .home-msg__sk--date { width: 9rem; max-width: 100%; height: 16px; }
+  .home-msg__read { display: inline-flex; align-items: center; gap: 5px; font-size: 0.75rem; font-weight: 600; color: var(--zg-muted-strong); }
+  .home-msg__read::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--zg-pink); }
+  .home-msg__read.is-read::before { background: var(--zg-purple); }
+  .home-msg__read[hidden], .home-msg__note[hidden], .home-msg__more[hidden], .home-msg__link[hidden], .home-msg__cta[hidden] { display: none; }
+  .home-msg__note { grid-area: note; margin: var(--zg-sp-3) 0 0; font-size: 0.875rem; line-height: 1.5; color: var(--zg-muted-strong); text-wrap: pretty; }
+  .home-msg__more { grid-area: more; display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--zg-sp-3); }
+  .home-msg__pick {
+    display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--zg-border); border-radius: 999px;
+    background: var(--zg-white); color: var(--zg-purple-deep); font-size: 0.8125rem; font-weight: 500;
+    transition: background-color var(--zg-dur-fast) var(--zg-ease), color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .home-msg__pick:hover { background: var(--zg-lavender-soft); }
+  .home-msg__pick[aria-pressed="true"] { background: var(--zg-purple); border-color: var(--zg-purple); color: var(--zg-white); }
+  @media (pointer: coarse) { .home-msg__pick { min-height: 44px; } }
+  .home-msg__actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: var(--zg-sp-4); }
+  .home-msg__cta { min-height: 46px; padding-inline: 22px; }
+  .home-msg__link { min-height: 44px; padding: 0 2px; background: none; color: var(--zg-purple); font-size: 0.875rem; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .home-msg__link:hover { color: var(--zg-purple-deep); }
+  /* Teléfono: tarjeta más compacta (el calendario de abajo queda a la vista al elegir una fecha). Va después de las reglas base. */
+  @media (max-width: 767px) {
+    .home-msg__note { margin-top: var(--zg-sp-2); font-size: 0.8125rem; }
+    .home-msg__text { min-height: calc(4.6 * 1.0625rem); }
+    .home-msg__actions { margin-top: var(--zg-sp-3); }
+    /* Antes de que lleguen los textos la tarjeta reserva la altura que tendrá casi siempre (el recuerdo de hoy, o una carta de tamaño medio): al
+       llegar el mensaje no empuja lo de abajo (CLS). Más estrecho = más líneas, y el botón y «Ir a esa fecha» pasan a dos filas. */
+    .home-msg[data-state="loading"] { min-height: 392px; }
+  }
+  /* Alturas medidas con la foto impresa (recuerdo de hoy): 342–599 px ≈ 390–410 · hasta 341 px el texto pasa a más líneas ≈ 446–465. */
+  @media (min-width: 342px) and (max-width: 599px) { .home-msg[data-state="loading"] { min-height: 402px; } }
+  @media (max-width: 341px) { .home-msg[data-state="loading"] { min-height: 466px; } }
+  /* Cambio de carta: fundido delicado de opacidad (150 ms fuera, 200 ms dentro); nada se reconstruye ni se mueve */
+  .home-msg__title, .home-msg__meta, .home-msg__text, .home-msg__note, .home-msg__more, .home-msg__actions { transition: opacity 200ms var(--zg-ease); }
+  .home-msg.is-swapping :is(.home-msg__title, .home-msg__meta, .home-msg__text, .home-msg__note, .home-msg__more, .home-msg__actions) { opacity: 0; transition-duration: 150ms; }
+  @media (prefers-reduced-motion: reduce) { .home-msg__title, .home-msg__meta, .home-msg__text, .home-msg__note, .home-msg__more, .home-msg__actions { transition: none; } }
+
+  /* ── Calendario compacto + biblioteca ─────────── */
+  /* Cada día es un botón transparente que llena su celda (zona táctil completa); el «mosaico» que se ve es su ::before. */
+  .home-cal {
+    display: flex;
+    flex-direction: column;
+    gap: var(--zg-sp-2);
+    padding: var(--zg-sp-4) var(--zg-sp-3);
+    border: var(--zg-line);
+    border-radius: 22px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--zg-lavender-soft) 75%, var(--zg-white)), var(--zg-white) 160px);
+  }
+  .home-cal__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--zg-sp-2); min-height: 48px; }   /* con letra grande los controles bajan de línea */
+  .home-cal__heading { min-width: 0; }
+  .home-cal__eyebrow { margin: 0 0 3px; font-size: 0.65625rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--zg-purple); }
+  .home-cal__title { min-width: 0; margin: 0; font-family: var(--zg-font-display); font-size: 1.5rem; font-weight: 600; line-height: 1.1; color: var(--zg-purple-deep); font-variant-numeric: lining-nums; }
+  .home-cal__y { font-family: var(--zg-font-ui); font-size: 0.9375rem; font-weight: 500; letter-spacing: 0.02em; color: var(--zg-muted-strong); }
+  .home-cal__ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-inline-start: auto; }
+  .home-cal__btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid color-mix(in srgb, var(--zg-purple) 18%, transparent);
+    border-radius: 50%;
+    background: var(--zg-white);
+    color: var(--zg-purple-deep);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition: background-color var(--zg-dur-fast) var(--zg-ease), color var(--zg-dur-fast) var(--zg-ease), transform var(--zg-dur-fast) var(--zg-ease);
+  }
+  .home-cal__btn::after { content: ""; position: absolute; inset: -3px; }   /* 38 + 6 = 44 px de zona táctil */
+  .home-cal__btn:hover { background: var(--zg-lavender-soft); }
+  .home-cal__btn:active { transform: scale(0.94); }
+  .home-cal__btn .zg-icon { width: 18px; height: 18px; }
+  /* «Hoy» invita (morado) cuando se mira otra fecha; en el día de hoy queda en calma */
+  .home-cal__btn--text { width: auto; padding-inline: 16px; border-color: transparent; border-radius: 999px; background: var(--zg-purple); color: var(--zg-white); }
+  .home-cal__btn--text:hover { background: var(--zg-purple-deep); }
+  .home-cal[data-at-today] .home-cal__btn--text { background: var(--zg-lavender-soft); color: var(--zg-purple); }
+
+  .home-cal__grid { display: grid; gap: 2px; align-content: start; min-height: 262px; }   /* mes completo: reservar la altura evita el salto al pintar */
+  .home-cal__row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+  .home-cal__wd { padding: 2px 0 6px; text-align: center; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; color: var(--zg-muted); }
+  .home-cal__day {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    height: 38px;
+    padding: 0;
+    border-radius: 12px;
+    color: var(--zg-ink);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1;
+    font-variant-numeric: tabular-nums lining-nums;
+    cursor: pointer;
+  }
+  .home-cal__day::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    z-index: -1;
+    border-radius: 11px;
+    transition: background-color var(--zg-dur-fast) var(--zg-ease), box-shadow var(--zg-dur-fast) var(--zg-ease), transform var(--zg-dur-fast) var(--zg-ease);
+  }
+  .home-cal__dw { display: none; }
+  .home-cal__heart { flex: none; width: 8px; height: 8px; fill: var(--zg-pink); stroke: none; }
+  .home-cal__day:not(.has-letter) .home-cal__n { margin-block-end: 11px; }   /* el hueco del corazón: todos los números a la misma altura */
+  .home-cal__day:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: -2px; }
+  .home-cal__day:not(.has-letter) { color: color-mix(in srgb, var(--zg-muted) 70%, var(--zg-white)); font-weight: 400; }   /* sin carta: se puede elegir, pero se ve más tenue */
+  .home-cal__day:hover::before { background: var(--zg-lavender-soft); }
+  .home-cal__day:active::before { transform: scale(0.94); }
+  .home-cal__day.is-out { opacity: 0.5; }
+  /* Fechas especiales (comienzo, cada día 11, aniversario): degradado lavanda-rosa y un destello pequeño */
+  .home-cal__day.is-special { color: var(--zg-purple-deep); font-weight: 600; }
+  .home-cal__day.is-special::before { background: linear-gradient(160deg, var(--zg-lavender), color-mix(in srgb, var(--zg-pink) 22%, var(--zg-rose))); }
+  .home-cal__day.is-special::after {
+    content: "";
+    position: absolute;
+    inset: 5px 6px auto auto;
+    width: 7px;
+    height: 7px;
+    background: var(--zg-pink);
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  }
+  /* HOY: aro rosa · DÍA ELEGIDO: relleno morado (pueden coincidir) */
+  .home-cal__day.is-today { color: var(--zg-purple-deep); font-weight: 700; }
+  .home-cal__day.is-today::before { box-shadow: inset 0 0 0 2px var(--zg-pink); }
+  .home-cal__day.is-selected { color: var(--zg-white); font-weight: 700; }
+  .home-cal__day.is-selected::before, .home-cal__day.is-selected:hover::before {
+    background: linear-gradient(160deg, var(--zg-purple), var(--zg-purple-deep));
+    box-shadow: 0 6px 14px -6px rgb(121 69 184 / 0.7);
+  }
+  .home-cal__day.is-selected.is-today::before { box-shadow: inset 0 0 0 2px var(--zg-pink), 0 6px 14px -6px rgb(121 69 184 / 0.7); }
+  .home-cal__day.is-selected .home-cal__heart { fill: var(--zg-white); }
+  .home-cal__day.is-selected.is-special::after { background: var(--zg-white); }
+
+  /* Semana (teléfono): siete mosaicos altos con el día de la semana dentro; la fila de iniciales queda solo para lectores de pantalla */
+  .home-cal[data-mode="week"] .home-cal__row--head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .home-cal[data-mode="week"] .home-cal__day { height: 80px; gap: 6px; }
+  :where(.home-cal[data-mode="week"]) .home-cal__day::before { inset: 3px; border-radius: 18px; background: var(--zg-white); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--zg-purple) 12%, transparent); }
+  :where(.home-cal[data-mode="week"]) .home-cal__day.is-special::before { box-shadow: none; }
+  :where(.home-cal[data-mode="week"]) .home-cal__day.is-special::after { inset: 8px 8px auto auto; }
+  :where(.home-cal[data-mode="week"]) .home-cal__dw { display: block; font-size: 0.625rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--zg-muted); }
+  :where(.home-cal[data-mode="week"]) .home-cal__day.is-today .home-cal__dw { color: color-mix(in srgb, var(--zg-pink) 55%, var(--zg-purple-deep)); }
+  :where(.home-cal[data-mode="week"]) .home-cal__day.is-selected .home-cal__dw { color: rgb(255 255 255 / 0.85); }
+  :where(.home-cal[data-mode="week"]) .home-cal__n { font-size: 1.25rem; font-weight: inherit; }
+  :where(.home-cal[data-mode="week"]) .home-cal__heart { width: 10px; height: 10px; }
+  :where(.home-cal[data-mode="week"]) .home-cal__day:not(.has-letter) .home-cal__n { margin-block-end: 16px; }
+
+  /* De la semana al mes: las filas aparecen una tras otra (solo opacidad y desplazamiento corto) */
+  @keyframes home-cal-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  .home-cal[data-reveal] .home-cal__row { animation: home-cal-in 220ms var(--zg-ease) both; animation-delay: calc(var(--r, 0) * 30ms); }
+  @media (prefers-reduced-motion: reduce) {
+    .home-cal[data-reveal] .home-cal__row { animation: none; }
+    .home-cal__day::before, .home-cal__btn, .home-cal__expand .zg-icon { transition: none; }
+  }
+
+  /* La fecha especial del mes, en una línea (el texto lo pone mini-calendar.js; vacío conserva su alto) */
+  .home-cal__note { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 1.5em; margin: 0; font-size: 0.75rem; font-weight: 500; color: var(--zg-purple-deep); text-align: center; }
+  .home-cal__note::before { content: ""; flex: none; width: 8px; height: 8px; background: var(--zg-pink); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+  .home-cal__note:empty { visibility: hidden; }
+
+  .home-cal__expand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    align-self: center;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 1px solid color-mix(in srgb, var(--zg-purple) 20%, transparent);
+    border-radius: 999px;
+    background: var(--zg-white);
+    color: var(--zg-purple);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition: background-color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .home-cal__expand .zg-icon { width: 16px; height: 16px; transition: transform var(--zg-dur) var(--zg-ease); }
+  .home-cal__expand[aria-expanded="true"] .zg-icon { transform: rotate(180deg); }
+  .home-cal__expand[hidden] { display: none; }
+  @media (min-width: 768px) { .home-cal__expand { display: none; } }   /* la rejilla del mes ya está completa */
+  .home-cal__expand:hover { background: var(--zg-lavender-soft); }
+  .home-cal__legend { display: none; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 2px 0 0; font-size: 0.6875rem; color: var(--zg-muted-strong); }
+  .home-cal[data-expanded] .home-cal__legend { display: flex; }   /* teléfono: la leyenda solo acompaña al mes expandido (en el HTML inicial no está: no hay salto) */
+  .home-cal__legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .home-cal__sw { display: inline-block; width: 14px; height: 14px; border-radius: 5px; }
+  .home-cal__sw--special { background: linear-gradient(160deg, var(--zg-lavender), color-mix(in srgb, var(--zg-pink) 22%, var(--zg-rose))); }
+  .home-cal__sw--today { box-shadow: inset 0 0 0 2px var(--zg-pink); }
+  .home-cal__sw--selected { background: linear-gradient(160deg, var(--zg-purple), var(--zg-purple-deep)); }
+
+  /* ── Nuestra biblioteca: acceso principal + tres colecciones como tarjetas que llenan el ancho ── */
+  .home-cal__lib { display: grid; gap: 10px; margin-top: var(--zg-sp-2); padding-top: var(--zg-sp-4); border-top: var(--zg-line); }
+  .home-cal__libbtn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 68px;
+    padding: 10px 16px 10px 10px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, var(--zg-purple), var(--zg-purple-deep));
+    color: var(--zg-white);
+    box-shadow: 0 12px 24px -16px rgb(121 69 184 / 0.9);
+    transition: transform var(--zg-dur-fast) var(--zg-ease), box-shadow var(--zg-dur-fast) var(--zg-ease);
+  }
+  .home-cal__libbtn:hover { box-shadow: 0 14px 28px -14px rgb(121 69 184 / 0.95); }
+  .home-cal__libbtn:active { transform: scale(0.985); }
+  .home-cal__libicon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 14px; background: rgb(255 255 255 / 0.16); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22); }
+  .home-cal__libicon .zg-icon { width: 22px; height: 22px; }
+  .home-cal__libtext { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+  .home-cal__libname { font-family: var(--zg-font-display); font-size: 1.25rem; font-weight: 600; line-height: 1.15; }
+  .home-cal__libsub { font-size: 0.75rem; line-height: 1.3; color: rgb(255 255 255 / 0.86); }
+  .home-cal__libbtn > .zg-icon { flex: none; width: 18px; height: 18px; }
+
+  .home-cal__chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .home-chip {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+    min-height: 116px;
+    padding: 14px 14px 12px;
+    border: 1px solid color-mix(in srgb, var(--zg-purple) 16%, transparent);
+    border-radius: 18px;
+    background: linear-gradient(160deg, var(--zg-lavender-soft), var(--zg-white) 88%);
+    color: var(--zg-purple-deep);
+    overflow: hidden;
+    transition: transform var(--zg-dur-fast) var(--zg-ease), box-shadow var(--zg-dur-fast) var(--zg-ease);
+  }
+  .home-chip[hidden] { display: none; }
+  .home-chip:hover { box-shadow: 0 10px 22px -14px rgb(25 21 31 / 0.3); }
+  .home-chip:active { transform: scale(0.98); }
+  .home-chip::after {   /* destello delicado en la esquina */
+    content: "";
+    position: absolute;
+    inset: 12px 12px auto auto;
+    width: 12px;
+    height: 12px;
+    background: color-mix(in srgb, var(--zg-purple) 45%, var(--zg-lavender));
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  }
+  .home-chip--two { border-color: color-mix(in srgb, var(--zg-pink) 30%, transparent); background: linear-gradient(160deg, var(--zg-rose), var(--zg-white) 88%); }
+  .home-chip--two::after { background: var(--zg-pink); }
+  .home-chip__num { font-family: var(--zg-font-display); font-size: 1.75rem; font-style: italic; font-weight: 600; line-height: 1; color: var(--zg-purple); }
+  .home-chip--two .home-chip__num { color: color-mix(in srgb, var(--zg-pink) 60%, var(--zg-purple-deep)); }
+  .home-chip__name { font-family: var(--zg-font-display); font-size: 1.03125rem; font-weight: 600; line-height: 1.2; color: var(--zg-ink); }
+  .home-chip__sub { margin-top: auto; font-size: 0.6875rem; line-height: 1.3; color: var(--zg-muted-strong); }
+  /* Meses (y Cartas nuevas): una fila completa con su icono */
+  .home-chip--months, .home-chip--new {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 2px;
+    min-height: 68px;
+    padding: 10px 40px 10px 10px;
+    background: linear-gradient(135deg, var(--zg-white), color-mix(in srgb, var(--zg-rose) 60%, var(--zg-lavender-soft)));
+  }
+  .home-chip--months::after, .home-chip--new::after { inset: 50% 16px auto auto; translate: 0 -50%; background: var(--zg-pink); }
+  .home-chip--months .home-chip__sub, .home-chip--new .home-chip__sub { margin-top: 0; }
+  .home-chip__icon { display: grid; grid-row: 1 / 3; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--zg-white); color: var(--zg-purple); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--zg-purple) 16%, transparent); }
+  .home-chip__icon .zg-icon { width: 22px; height: 22px; }
+  @media (prefers-reduced-motion: reduce) { .home-cal__libbtn, .home-chip { transition: none; } }
+
+  /* Teléfonos: cada día mide ≥ 44 px de ancho. Desde 360 px cabe dentro de la tarjeta (360 − 2·16 − 2 − 2·8 = 310 → 44,3 px);
+     por debajo el calendario ocupa todo el ancho (320 − 2·4 = 312 → 44,6 px). Va DESPUÉS de las reglas base: su cascada gana. */
+  @media (max-width: 767px) {
+    .home-cal__day { height: 46px; }
+    .home-cal__grid { min-height: 80px; }   /* teléfono: solo la semana (una fila de mosaicos) */
+  }
+  @media (max-width: 479px) {
+    .home-cal { padding-inline: 8px; }
+    .home-cal__head, .home-cal__lib { margin-inline: 6px; }
+    .home-cal__grid, .home-cal__row { gap: 0; }
+  }
+  @media (max-width: 359.98px) {
+    .home-cal { margin-inline: calc(-1 * var(--zg-home-gutter)); padding-inline: 4px; border-radius: 0; border-inline: 0; }
+    .home-cal__head, .home-cal__lib { margin-inline: calc(var(--zg-home-gutter) - 4px); }
+    .home-cal__chips { gap: 8px; }
+    .home-chip { padding-inline: 12px; }
+    .home-chip__name { font-size: 0.96875rem; }
+  }
+
+  /* ── Nuestros cuadernos ───────────────────────── */
+  /* Tres portadas ilustradas (index.html: #zg-nb-general, #zg-nb-geral, #zg-nb-zamir) que ocupan todo el ancho: son las protagonistas */
+  .home-books {
+    display: flex;
+    flex-direction: column;
+    padding: var(--zg-sp-4) var(--zg-sp-3) var(--zg-sp-3);
+    border: var(--zg-line);
+    border-radius: var(--zg-r-panel);
+    background: linear-gradient(180deg, var(--zg-lavender-soft) 0%, var(--zg-white) 78%);
+  }
+  .home-books .home-head { margin-bottom: var(--zg-sp-3); padding-inline: var(--zg-sp-1); }
+  .home-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--zg-sp-3); flex: 1; align-items: start; align-content: center; margin: 0; padding: 0; list-style: none; }
+  .home-nb {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: var(--zg-sp-2) 2px var(--zg-sp-1);
+    border-radius: var(--zg-r-card);
+    text-align: center;
+    color: var(--zg-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .home-nb__art {
+    width: min(124px, 100%);
+    height: auto;
+    aspect-ratio: 120 / 172;
+    margin-bottom: var(--zg-sp-1);
+    overflow: visible;
+    filter: drop-shadow(0 10px 10px rgb(89 49 139 / 0.18)) drop-shadow(0 2px 2px rgb(25 21 31 / 0.10));
+    transform-origin: 20% 100%;
+    transition: transform var(--zg-dur) var(--zg-ease);
+  }
+  .home-nb:hover .home-nb__art { transform: translateY(-4px) rotate(-1.5deg); }
+  .home-nb:active .home-nb__art { transform: translateY(-2px) rotate(-3deg) scale(0.97); transition-duration: var(--zg-dur-fast); }   /* al pulsarlo se inclina, como al tomarlo de la repisa */
+  .home-nb:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: 2px; }
+  .home-nb__name { font-family: var(--zg-font-display); font-size: 1.0625rem; font-weight: 600; line-height: 1.15; }
+  .home-nb--gen .home-nb__name { color: var(--zg-purple-deep); }
+  .home-nb--ger .home-nb__name { color: color-mix(in srgb, var(--zg-pink) 45%, var(--zg-purple-deep)); }
+  .home-nb__tag { font-size: 0.6875rem; line-height: 1.3; color: var(--zg-muted-strong); text-wrap: balance; }
+  @media (prefers-reduced-motion: reduce) { .home-nb__art { transition: none; } .home-nb:hover .home-nb__art, .home-nb:active .home-nb__art { transform: none; } }
+
+  /* ── Tiempo juntos y accesos ──────────────────── */
+  .home-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--zg-home-gap); }
+
+  /* B · Nuestro tiempo juntos */
+  .home-time {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 92px;
+    padding: 10px 14px;
+    border-radius: var(--zg-r-card);
+    background: var(--zg-rose);
+    color: var(--zg-ink);
+    transition: background-color var(--zg-dur-fast) var(--zg-ease), transform var(--zg-dur-fast) var(--zg-ease);
+  }
+  .home-time:hover { background: color-mix(in srgb, var(--zg-pink) 14%, var(--zg-rose)); }
+  .home-time:active { transform: scale(0.99); }
+  .home-time__label {
+    font-size: 0.65625rem;                               /* 10,5 px: cabe en una línea a 390 px */
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1.3;
+    color: var(--zg-purple);
+  }
+  .home-time__value {
+    font-family: var(--zg-font-display);
+    font-size: clamp(1.0625rem, 4.6vw, 1.125rem);       /* 17 → 18 px */
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--zg-ink);
+    font-variant-numeric: lining-nums;
+    text-wrap: balance;
+  }
+  .home-time__tag { font-size: 0.6875rem; line-height: 1.3; color: var(--zg-muted-strong); }
+  @media (max-width: 380px) { .home-time__value { font-size: 1rem; } }
+  /* El valor pasa de un marcador de una línea a «10 meses / y 20 días» (dos líneas): se reservan las dos para que no haya salto de diseño */
+  @media (min-width: 340px) and (max-width: 419px) { .home-time__value { min-height: 2.4em; } }
+  .home-time__chev { display: none; position: absolute; top: 50%; right: var(--zg-sp-4); width: 18px; height: 18px; color: var(--zg-purple); transform: translateY(-50%); }
+
+  /* C · Nuestro mundo (móvil: sin tarjeta, solo los cuatro accesos) */
+  .home-world { padding-top: var(--zg-sp-1); }
+  .home-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--zg-sp-1); }
+  .home-quick__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 44px;
+    padding-block: var(--zg-sp-1);
+    font-size: min(0.71875rem, 3.6vw);                    /* con letra muy grande no empuja la página */
+    overflow-wrap: anywhere;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+    color: var(--zg-ink);
+  }
+  .home-quick__icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--zg-lavender);
+    color: var(--zg-purple-deep);
+    transition: background-color var(--zg-dur-fast) var(--zg-ease), transform var(--zg-dur-fast) var(--zg-ease);
+  }
+  .home-quick__icon--rose { background: var(--zg-rose); }
+  .home-quick__item:hover .home-quick__icon { background: color-mix(in srgb, var(--zg-purple) 14%, var(--zg-lavender)); }
+  .home-quick__item:active .home-quick__icon { transform: scale(0.95); }
+  .home-quick__icon .zg-icon { width: 22px; height: 22px; }
+
+  /* ── Encabezados de sección ───────────────────── */
+  .home-h2 {
+    margin: 0;
+    font-size: clamp(1.25rem, 1.15rem + 0.5vw, 1.625rem);   /* 20 → 26 px */
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--zg-ink);
+  }
+  .home-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--zg-sp-1) var(--zg-sp-3); min-height: 32px; margin-bottom: var(--zg-sp-3); }
+  .home-head__aside { display: flex; align-items: center; gap: var(--zg-sp-2); }
+  .home-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -8px;
+    padding-inline: var(--zg-sp-1);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--zg-purple);
+  }
+  .home-link:hover { color: var(--zg-purple-deep); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ── Pequeños detalles ────────────────────────── */
+  .home-details {
+    display: flex;
+    flex-direction: column;
+    gap: var(--zg-sp-2);
+    padding: var(--zg-sp-3) var(--zg-sp-3) var(--zg-sp-2);
+    border: var(--zg-line);
+    border-radius: var(--zg-r-card);
+    background: var(--zg-white);
+  }
+  .home-details .home-h2 { padding-inline: var(--zg-sp-1); }
+  .home-rows { display: grid; grid-auto-rows: minmax(52px, 1fr); flex: 1; }
+  .home-row {
+    display: flex;
+    align-items: center;
+    gap: var(--zg-sp-3);
+    width: 100%;
+    min-height: 52px;
+    padding: 6px var(--zg-sp-1);
+    border-top: var(--zg-line);
+    text-align: left;
+    color: var(--zg-ink);
+    transition: background-color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .home-row:first-child { border-top: 0; }
+  .home-row:hover .home-row__title { color: var(--zg-purple-deep); }
+  .home-row:active { background: var(--zg-lavender-soft); }
+  .home-row__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: var(--zg-lavender);
+    color: var(--zg-purple-deep);
+  }
+  .home-row__icon--rose { background: var(--zg-rose); }
+  .home-row__icon .zg-icon { width: 20px; height: 20px; }
+  .home-row__title { flex: 1; min-width: 0; font-size: 0.875rem; font-weight: 500; line-height: 1.3; }
+  .home-row__chev { width: 16px; height: 16px; color: var(--zg-muted); }
+
+  /* ── Pie ──────────────────────────────────────── */
+  .home-footer {
+    margin-top: var(--zg-sp-5);
+    padding-bottom: var(--zg-sp-2);
+    text-align: center;
+    font-size: 0.71875rem;
+    line-height: 1.6;
+    color: var(--zg-muted-strong);
+  }
+  .home-footer p { overflow-wrap: anywhere; }             /* una palabra muy larga o la letra grande no empujan la página */
+  .home-footer p + p { margin-top: 1px; }
+  .home-footer__rule { display: flex; align-items: center; gap: var(--zg-sp-3); max-width: 280px; margin: 0 auto var(--zg-sp-2); }
+  .home-footer__rule span { flex: 1; height: 1px; background: var(--zg-border); }
+  .home-footer__rule .zg-icon { width: 14px; height: 14px; color: var(--zg-pink); fill: currentColor; stroke: none; }
+
+  /* ── Tablet y escritorio pequeño (768–1199) ───── */
+  @media (min-width: 768px) {
+    .home { padding-block-start: var(--zg-sp-4); }
+    .home-bento { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .home-top, .home-hero, .home-side, .home-msg, .home-cal { grid-column: 1 / -1; }
+    .home-books { grid-column: 1 / 7; }
+    .home-details { grid-column: 7 / 13; }
+    .home-cal__legend { display: flex; }
+
+    .home-hero {
+      grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+      grid-template-areas: "text photo";
+      column-gap: 22px;
+      padding: 20px 22px;
+    }
+    .home-hero__text { display: flex; flex-direction: column; align-items: flex-start; grid-area: text; min-width: 0; }
+    .home-photo { margin: 0; }
+    .home-photo__frame img { aspect-ratio: 2 / 1; max-height: 238px; }
+    .home-title { margin-top: 0; font-size: clamp(2.25rem, 4.8cqi, 3.25rem); }
+    .home-dedication { margin: 14px 0 0; font-size: clamp(1.4375rem, 3cqi, 1.625rem); }
+    .home-photo__caption { font-size: 1.375rem; }
+
+    /* Tiempo | accesos en dos columnas */
+    .home-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .home-time { min-height: 96px; padding: var(--zg-sp-3) 44px var(--zg-sp-3) var(--zg-sp-4); }
+    .home-time__label { font-size: 0.6875rem; }
+    .home-time__value { font-size: clamp(1.375rem, 1rem + 0.9vw, 1.625rem); }
+    .home-time__chev { display: block; }
+    .home-world { display: flex; flex-direction: column; justify-content: center; padding: var(--zg-sp-3); border: var(--zg-line); border-radius: var(--zg-r-card); background: var(--zg-white); }
+    .home-quick { gap: var(--zg-sp-2); }
+    .home-quick__item { font-size: 0.75rem; }
+
+    .home-books, .home-details { padding: var(--zg-sp-4); }
+    .home-shelf { gap: var(--zg-sp-3); }
+    .home-nb__art { width: min(132px, 88%); }
+    .home-details { gap: var(--zg-sp-3); }
+    .home-footer { margin-top: var(--zg-sp-6); }
+  }
+
+  /* Tableta en una columna: la tarjeta reserva su altura habitual (el calendario no salta) y los días se pueden tocar con holgura */
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .home-msg { min-height: 340px; }
+    .home-msg__art { max-width: 196px; }
+    .home-cal__day { height: 44px; }
+    .home-cal__grid { min-height: 298px; }
+  }
+
+  /* Mensaje con la foto impresa a la izquierda cuando hay sitio */
+  @media (min-width: 768px) {
+    .home-msg {
+      grid-template-columns: minmax(150px, 30%) minmax(0, 1fr);
+      grid-template-areas: "art body";
+      grid-template-rows: minmax(0, 1fr);                  /* la única fila ocupa toda la tarjeta: el contenido queda centrado, sin hueco debajo */
+      align-content: stretch;
+      align-items: center;
+      column-gap: var(--zg-sp-6);
+      padding: var(--zg-sp-6) var(--zg-sp-8) var(--zg-sp-6) var(--zg-sp-6);
+    }
+    .home-msg__art { grid-area: art; align-self: center; justify-self: center; width: 100%; max-width: 224px; margin: 0; }
+    .home-msg__body { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; align-self: stretch; grid-area: body; min-width: 0; }
+    .home-msg__label { align-self: flex-start; font-size: 1.875rem; }
+    .home-msg__title { align-self: flex-start; }
+    .home-msg__actions { margin-top: var(--zg-sp-5); }
+    .home-msg__title { font-size: clamp(1.75rem, 1.2rem + 1.4vw, 2.5rem); }
+    .home-msg__text { min-height: 0; font-size: 1.1875rem; max-width: 60ch; }
+    .home-msg__text.is-short { font-size: clamp(1.5rem, 1rem + 1.2vw, 2rem); }
+  }
+
+  /* Mensaje y calendario lado a lado cuando caben */
+  @media (min-width: 1024px) {
+    .home-msg { grid-column: 1 / 8; }
+    .home-cal { grid-column: 8 / 13; }
+    /* Calendario lateral compacto (la fila no debe pasar de ~520 px): sin antetítulo, días de 32 px y las tres colecciones en una fila */
+    .home-cal { gap: 6px; padding-block: var(--zg-sp-3); }
+    .home-cal__head { min-height: 40px; }
+    .home-cal__eyebrow { display: none; }
+    .home-cal__day { height: 32px; }
+    .home-cal__grid { min-height: 225px; }
+    .home-cal__lib { gap: 8px; margin-top: 0; padding-top: var(--zg-sp-3); }
+    .home-cal__libbtn { min-height: 52px; padding-block: 7px; border-radius: 16px; }
+    .home-cal__libicon { width: 38px; height: 38px; border-radius: 12px; }
+    .home-cal__libicon .zg-icon { width: 20px; height: 20px; }
+    .home-cal__libname { font-size: 1.125rem; }
+    .home-cal__chips { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .home-chip, .home-chip--months, .home-chip--new { display: flex; grid-column: auto; gap: 4px; min-height: 0; padding: 9px 10px; border-radius: 14px; }
+    .home-chip--new { grid-column: 1 / -1; }
+    .home-chip::after { display: none; }
+    .home-chip__num { font-size: 1.125rem; }
+    .home-chip__name { font-size: 0.8125rem; line-height: 1.15; }
+    .home-chip__sub { display: none; }
+    .home-cal__legend { margin: 0; }
+    .home-chip__icon { width: 18px; height: 18px; border-radius: 0; background: none; box-shadow: none; }
+    .home-chip__icon .zg-icon { width: 18px; height: 18px; }
+  }
+
+  /* ── Escritorio: cuadrícula de 12 columnas ────── */
+  @media (min-width: 1200px) {
+    .home { padding-block: var(--zg-sp-5) var(--zg-sp-2); }
+    .home-msg { grid-column: 1 / 9; }
+    .home-cal { grid-column: 9 / 13; }
+    .home-hero { grid-column: 1 / 8; padding: 22px 28px; }
+    .home-side { grid-column: 8 / 13; display: flex; flex-direction: column; }
+    .home-time { flex: 1 1 auto; min-height: 120px; justify-content: center; padding-right: 52px; }
+    .home-time__value { font-size: clamp(1.625rem, 1.2rem + 0.8vw, 2rem); }
+    .home-world { flex: 0 0 auto; padding: var(--zg-sp-3); }
+    .home-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .home-quick__item {
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: var(--zg-sp-3);
+      min-height: 62px;
+      padding: 8px var(--zg-sp-3);
+      border-radius: 14px;
+      background: var(--zg-lavender-soft);
+      font-size: 0.875rem;
+      transition: background-color var(--zg-dur-fast) var(--zg-ease);
+    }
+    .home-quick__item:hover { background: var(--zg-lavender); }
+    .home-quick__icon { width: 40px; height: 40px; border-radius: 12px; background: var(--zg-white); }
+    .home-quick__icon--rose { background: var(--zg-white); }
+    .home-quick__item:hover .home-quick__icon { background: var(--zg-white); }
+    .home-books { grid-column: 1 / 7; }
+    .home-details { grid-column: 7 / 13; }
+  }
+}
+
+/* ── utilities.css ───────────────────────────────────────── */
+/* ZAMGE 2.0 · Utilidades (última capa: gana a todo lo anterior sin !important) */
+@layer utilities {
+  [hidden] { display: none; }
+
+  .zg-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .zg-muted { color: var(--zg-muted); }
+  .zg-nowrap { white-space: nowrap; }
+
+  /* Movimiento reducido: preferencia del sistema o ajuste manual (Más → Configuración) */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms;
+      animation-iteration-count: 1;
+      transition-duration: 0.001ms;
+      scroll-behavior: auto;
+    }
+  }
+  html[data-motion="reduce"] *,
+  html[data-motion="reduce"] *::before,
+  html[data-motion="reduce"] *::after {
+    animation-duration: 0.001ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.001ms;
+    scroll-behavior: auto;
+  }
+}

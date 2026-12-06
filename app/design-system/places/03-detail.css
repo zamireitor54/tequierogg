@@ -1,0 +1,139 @@
+/* Nuestros lugares 2.0 · detalle del lugar seleccionado: tarjeta compacta sobre el mapa (escritorio) y contenido de la hoja (móvil).
+ * Orden: «← Nuestros lugares» y cerrar · nombre · recuerdos y última fecha · puntos del mapa (+ «Ver todas») · fotografías · acciones.
+ * Las fotografías van en filas con la proporción natural de cada una (photo-fit.js): sin recortes ni huecos, nunca una foto gigante sobre el mapa. */
+@layer views {
+  .pl-detail {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--zg-white);
+    border: var(--zg-line);
+    border-radius: 18px;
+  }
+  .pl-detail[hidden] { display: none; }
+  /* Tarjeta de escritorio: abajo a la derecha del mapa (el mismo sitio que el recuerdo del recorrido), estrecha y baja. */
+  .pl-stage > .pl-detail {
+    position: absolute;
+    z-index: 3;
+    right: 14px;
+    bottom: 14px;
+    width: min(340px, calc(100% - 28px));
+    max-height: calc(100% - 78px);
+    box-shadow: var(--zg-shadow-1);
+  }
+
+  /* ── Cabecera: volver y cerrar, nombre y recuerdos ── */
+  .pl-detail__head { display: grid; gap: 2px; padding: 6px 6px 0; }
+  .pl-detail__nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+  .pl-detail__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 14px 0 10px;
+    border-radius: 999px;
+    color: var(--zg-purple-deep);
+    font-size: var(--zg-fs-small);
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition: background-color var(--pl-dur) var(--zg-ease);
+  }
+  .pl-detail__back:hover { background: var(--zg-lavender-soft); }
+  .pl .pl-detail__back-icon { width: 18px; height: 18px; transition: transform var(--pl-dur) var(--zg-ease); }
+  .pl-detail__back:hover .pl-detail__back-icon { transform: translateX(-2px); }
+  .pl-detail__back:focus-visible,
+  .pl-detail__close:focus-visible,
+  .pl-detail__toggle:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: 2px; }
+  .pl-detail__titles { min-width: 0; padding: 0 10px 2px; }
+  .pl-detail__name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-size: 1.1875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--zg-ink);
+  }
+  .pl-detail__meta { margin-top: 2px; font-size: var(--zg-fs-xs); line-height: 1.4; color: var(--zg-muted-strong); }
+  .pl-detail__close {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: var(--zg-muted-strong);
+  }
+  .pl-detail__close:hover { background: var(--zg-lavender); color: var(--zg-purple-deep); }
+
+  /* ── Cuerpo: puntos del mapa, fotografías, aviso y acciones ── */
+  .pl-detail__body { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px 16px 16px; }
+  .pl-detail__photohead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 32px; }
+  .pl-detail__where { display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; font-size: var(--zg-fs-xs); line-height: 1.35; color: var(--zg-muted-strong); }
+  .pl-detail__where::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--zg-purple);
+  }
+  .pl-detail__where[data-located="false"]::before { background: transparent; border: 1.5px dashed var(--zg-muted); }
+  /* «Ver todas (N)» / «Ver menos»: pequeño, junto a los puntos; su zona táctil llega a 44 px con ::after. */
+  .pl-detail__toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 0 8px 0 12px;
+    margin-right: -6px;
+    border-radius: 999px;
+    color: var(--zg-purple-deep);
+    font-size: var(--zg-fs-small);
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background-color var(--pl-dur) var(--zg-ease);
+  }
+  .pl-detail__toggle::after { content: ""; position: absolute; inset: -6px 0; }
+  .pl-detail__toggle:hover { background: var(--zg-lavender-soft); }
+  .pl .pl-detail__toggle-chev { width: 16px; height: 16px; transition: transform var(--pl-dur) var(--zg-ease); }
+  .pl-detail__toggle[aria-expanded="true"] .pl-detail__toggle-chev { transform: rotate(180deg); }
+
+  /* Filas de fotografías: cada fila mide su alto (--pl-row-h) y cada foto su ancho (--pl-tw = alto × proporción). */
+  .pl-detail__thumbs { display: grid; gap: 6px; flex: none; }
+  .pl-detail__thumbs:empty { display: none; }
+  .pl-detail__row { display: flex; gap: 6px; height: var(--pl-row-h); min-width: 0; }
+  .pl-thumb {
+    position: relative;
+    display: block;
+    flex: none;
+    border-radius: var(--zg-r-control);
+    overflow: hidden;
+    background: var(--zg-lavender);
+  }
+  .pl-detail__row > .pl-thumb { width: var(--pl-tw); height: 100%; }
+  .pl-thumb__img { position: absolute; inset: 0; display: grid; place-items: center; color: var(--zg-purple); }
+  .pl-thumb__img img { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity var(--pl-dur) var(--zg-ease); }
+  .pl-thumb.is-contain .pl-thumb__img img { object-fit: contain; }
+  .pl-thumb:hover .pl-thumb__img img { opacity: 0.9; }
+  .pl-thumb:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: 2px; }
+  .pl-thumb.is-spotlight { outline: 2px solid var(--zg-pink); outline-offset: 2px; }
+
+  .pl-detail__notice {
+    padding: 8px 12px;
+    border-radius: var(--zg-r-control);
+    background: var(--zg-lavender-soft);
+    color: var(--zg-purple-deep);
+    font-size: var(--zg-fs-small);
+    line-height: 1.4;
+  }
+  .pl-detail__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pl-detail__actions:empty { display: none; }
+  .pl-act { flex: 1 1 auto; white-space: normal; text-align: center; line-height: 1.2; padding-block: 10px; }
+  .pl-act[disabled] { opacity: 0.6; cursor: progress; }
+}

@@ -1,0 +1,37 @@
+# Publicación en GitHub Pages de SOLO los archivos públicos (dist/site, ver tools/build-site.mjs).
+# Preparado y SIN activar: solo se ejecuta a mano (Actions → «Publicar sitio» → Run workflow) y solo funciona si en
+# Settings → Pages se elige «Source: GitHub Actions». Ver docs/publishing.md.
+name: Publicar sitio
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund   # el compilador (rollup y esbuild, con versión fija)
+      - run: node tools/build-css.mjs --check
+      - run: node tools/verify-letters.mjs
+      - run: node tools/build-site.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/site
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,134 @@
+/* ZAMGE 2.0 · Tokens del sistema de diseño
+ *
+ * Este archivo se carga PRIMERO: fija el orden de las capas de cascada.
+ *   reset      → normalización mínima
+ *   tokens…utilities → cada capa posterior gana a las anteriores
+ * Resultado: sin guerras de especificidad ni !important.
+ */
+@layer reset, tokens, base, layout, components, views, utilities;
+
+@layer tokens {
+  :root {
+    color-scheme: light;
+
+    /* ── Color oficial ─────────────────────────────── */
+    --zg-white: #ffffff;          /* superficies principales */
+    --zg-bg: #fcfafd;             /* fondo general */
+    --zg-purple: #7945b8;         /* identidad y acciones */
+    --zg-purple-deep: #59318b;    /* estados activos y énfasis */
+    --zg-pink: #e98dba;           /* detalles románticos (decorativo, no para texto) */
+    --zg-ink: #19151f;            /* texto principal */
+    --zg-muted: #79717f;          /* texto secundario */
+    --zg-lavender: #f1eaf9;       /* superficies secundarias */
+    --zg-lavender-soft: #f5eef9;  /* superficie romántica de Inicio (lavanda + blanco) */
+    --zg-rose: #fcecf3;           /* detalles y fondos suaves */
+    --zg-border: #ede6f1;         /* separadores */
+    --zg-night: #100d1b;          /* universo oscuro */
+    --zg-danger: #b3261e;         /* estado funcional: errores y acciones destructivas (nunca decorativo; ≥ 4,5:1 sobre blanco) */
+
+    /* Derivados (mezclas, no colores nuevos) */
+    --zg-purple-tint: color-mix(in srgb, var(--zg-purple) 12%, transparent);
+    --zg-ink-scrim: color-mix(in srgb, var(--zg-ink) 42%, transparent);
+    --zg-pink-soft: color-mix(in srgb, var(--zg-pink) 34%, var(--zg-white));   /* forma orgánica detrás de la foto */
+    --zg-muted-strong: color-mix(in srgb, var(--zg-muted) 78%, var(--zg-ink)); /* texto pequeño sobre lavanda/rosa (≥ 4,5:1) */
+
+    /* ── Tipografía ────────────────────────────────── */
+    --zg-font-ui: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --zg-font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+    --zg-font-script: "Sacramento", "Segoe Script", cursive;
+
+    /* Escala fluida: móvil (390 px) → escritorio (1440 px) */
+    --zg-fs-display: clamp(1.875rem, 1.1rem + 3.4vw, 3.625rem);   /* 30 → 58 px */
+    --zg-fs-page: clamp(1.5rem, 1.2rem + 1.1vw, 2.25rem);          /* 24 → 36 px */
+    --zg-fs-section: clamp(1.125rem, 1rem + 0.6vw, 1.625rem);      /* 18 → 26 px */
+    --zg-fs-card: clamp(0.875rem, 0.84rem + 0.2vw, 1rem);          /* 14 → 16 px */
+    --zg-fs-body: clamp(0.9375rem, 0.9rem + 0.15vw, 1.0625rem);    /* 15 → 17 px */
+    --zg-fs-small: 0.8125rem;                                      /* 13 px */
+    --zg-fs-xs: 0.75rem;                                           /* 12 px */
+    --zg-fs-nav: 0.6875rem;                                        /* 11 px */
+
+    /* ── Espaciado (escala 4/8/12/16/20/24/32/40/48) ── */
+    --zg-sp-1: 4px;
+    --zg-sp-2: 8px;
+    --zg-sp-3: 12px;
+    --zg-sp-4: 16px;
+    --zg-sp-5: 20px;
+    --zg-sp-6: 24px;
+    --zg-sp-8: 32px;
+    --zg-sp-10: 40px;
+    --zg-sp-12: 48px;
+    --zg-section-gap: 24px;                             /* separación entre secciones */
+
+    /* ── Bordes y superficies ──────────────────────── */
+    --zg-r-control: 12px;
+    --zg-r-card: 16px;
+    --zg-r-photo: 18px;
+    --zg-r-panel: 24px;
+    --zg-r-hero: 18px;             /* panel de bienvenida (20 px desde 1200 px) */
+    --zg-line: 1px solid var(--zg-border);
+    --zg-shadow-1: 0 1px 2px rgb(25 21 31 / 0.04), 0 6px 20px rgb(25 21 31 / 0.05);
+    --zg-shadow-2: 0 2px 6px rgb(25 21 31 / 0.06), 0 18px 48px rgb(25 21 31 / 0.14);
+
+    /* ── Movimiento ────────────────────────────────── */
+    --zg-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --zg-dur-fast: 160ms;
+    --zg-dur: 220ms;
+    --zg-dur-slow: 320ms;
+
+    /* ── Medidas de la estructura ──────────────────── */
+    --zg-header-h: 56px;
+    --zg-nav-h: 64px;
+    --zg-safe-top: env(safe-area-inset-top, 0px);
+    --zg-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --zg-safe-left: env(safe-area-inset-left, 0px);
+    --zg-safe-right: env(safe-area-inset-right, 0px);
+
+    /* ── Layout por propósito (docs/design-system.md «Layout y anchos») ──
+     * Un único contenedor de página: la cabecera lo usa siempre y las vistas `wide` ocupan el mismo ancho (el de Inicio aprobado).
+     * `read` y `form` son columnas centradas más estrechas para texto largo y formularios. La variante la declara la vista (data-layout). */
+    --zg-page-max: 1840px;                                           /* ancho útil de una vista wide */
+    --zg-page-gutter: 16px;                                          /* margen exterior: 12 · 16 · 24 · 32 · 44 según el ancho */
+    --zg-page-outer: calc(var(--zg-page-max) + 2 * var(--zg-page-gutter));
+    --zg-read-max: 760px;                                            /* texto largo y lectura */
+    --zg-read-outer: calc(var(--zg-read-max) + 2 * var(--zg-page-gutter));
+    --zg-form-max: 680px;                                            /* formularios y ajustes */
+    --zg-form-outer: calc(var(--zg-form-max) + 2 * var(--zg-page-gutter));
+    --zg-home-gap: 12px;
+
+    /* Alias de los nombres anteriores (home.css y código antiguo): en código nuevo se usan los --zg-page-* */
+    --zg-home-max: var(--zg-page-max);
+    --zg-home-gutter: var(--zg-page-gutter);
+    --zg-gutter: var(--zg-page-gutter);
+    --zg-max: var(--zg-page-outer);
+
+    /* ── Escala centralizada de z-index ────────────── */
+    --zg-z-base: 1;
+    --zg-z-header: 100;
+    --zg-z-nav: 110;
+    --zg-z-overlay: 1000;   /* modales y hojas (también los modales antiguos vía bridge) */
+    --zg-z-toast: 1200;
+  }
+
+  @media (max-width: 339px) {
+    :root { --zg-page-gutter: 12px; }
+  }
+  @media (min-width: 768px) {
+    :root { --zg-section-gap: 32px; --zg-page-gutter: 24px; --zg-home-gap: 16px; }
+  }
+  @media (min-width: 1024px) {
+    :root {
+      --zg-section-gap: 40px;
+      --zg-header-h: 72px;
+      --zg-nav-h: 0px;
+    }
+  }
+  @media (min-width: 1200px) {
+    :root { --zg-home-gap: 18px; --zg-r-hero: 20px; }
+  }
+  @media (min-width: 1400px) {
+    :root { --zg-page-gutter: 32px; }
+  }
+  @media (min-width: 1700px) {
+    :root { --zg-page-gutter: 44px; }
+  }
+}

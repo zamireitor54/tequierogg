@@ -1,0 +1,33 @@
+<!-- Fragmento legacy: cielo nocturno (de index.html v1). Ids usados por js/nightsky.js. -->
+  <section id="night-sky" class="night-sky full-bleed" aria-label="Nuestro cielo nocturno">
+    <div class="night-sky-inner">
+      <header class="night-sky-head">
+        <span class="night-sky-eyebrow">✨ Cielo de nosotros ✨</span>
+        <h2 class="night-sky-title">Nuestro cielo de hoy</h2>
+        <p class="night-sky-subtitle">La luna como se ve esta noche, y cada estrella es un pedacito nuestro.</p>
+      </header>
+
+      <div class="night-sky-canvas-wrap">
+        <!-- Columna del stage que contiene stage + stats centrados con el stage -->
+        <div class="night-sky-stage-col">
+          <div id="night-sky-stage" class="night-sky-stage" role="img" aria-label="Cielo nocturno con luna del día y estrellas de nuestros recuerdos">
+            <!-- JS inyecta: estrellas decorativas + estrellas de eventos + luna -->
+          </div>
+
+          <div id="night-sky-stats" class="night-sky-stats" aria-live="polite" role="group" aria-label="Filtrar estrellas por tipo">
+            <!-- JS inyecta: contadores filtrables -->
+          </div>
+        </div>
+        <!-- Photo slot vive AQUÍ (fuera del stage) para no tapar estrellas -->
+        <aside id="ns-photo-slot-anchor" class="ns-photo-slot-anchor" aria-label="Recuerdo del momento"></aside>
+      </div>
+
+      <p class="night-sky-hint">Toca una estrella para saber qué momento es 💫</p>
+    </div>
+
+    <!-- Tooltip flotante (oculto por defecto) -->
+    <div id="night-sky-tooltip" class="ns-tooltip hidden" role="dialog" aria-hidden="true">
+      <button class="ns-tooltip-close" aria-label="Cerrar">✕</button>
+      <div class="ns-tooltip-body"></div>
+    </div>
+  </section>

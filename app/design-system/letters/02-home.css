@@ -1,0 +1,117 @@
+/* Cartas 2.0 · portada en dos zonas: los dos capítulos (primero y segundo) arriba y la biblioteca de colecciones (una tarjeta por colección) debajo.
+ * Móvil primero: todo vertical. ≥ 760 px: los dos capítulos lado a lado. ≥ 1000 px: biblioteca en 6 columnas (3 + 2 tarjetas por fila). */
+@layer views {
+  /* ── Zona superior: los dos capítulos ────────────────────────────────── */
+  .lt-chapters { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--zg-home-gap, 12px); }
+  @media (min-width: 760px) { .lt-chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* Primer capítulo: lavanda, el 365 como protagonista */
+  .lt-chapter {
+    position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: var(--zg-sp-5);
+    padding: var(--zg-sp-6) var(--zg-sp-5); border-radius: var(--lt-r); background: var(--zg-lavender); overflow: clip; isolation: isolate;
+  }
+  .lt-chapter::before {
+    content: ""; position: absolute; z-index: -1; right: -8px; bottom: -8px; width: 62%; height: 58%;
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--zg-purple) 30%, transparent) 1.6px, transparent 1.9px);
+    background-size: 17px 17px;
+    -webkit-mask-image: linear-gradient(135deg, transparent 18%, #000 78%); mask-image: linear-gradient(135deg, transparent 18%, #000 78%);
+  }
+  .lt-chapter__top { display: grid; gap: 2px; }
+  .lt-chapter__num {
+    font-family: var(--zg-font-display); font-weight: 600; font-size: clamp(5.25rem, 3.2rem + 8vw, 9.5rem); line-height: 0.86; letter-spacing: -0.045em;
+    color: var(--zg-purple-deep); font-variant-numeric: lining-nums;
+  }
+  .lt-chapter__headline { margin: var(--zg-sp-2) 0 0; font-family: var(--zg-font-display); font-style: italic; font-weight: 500; font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.625rem); line-height: 1.2; color: var(--zg-ink); }
+  .lt-chapter__period { margin: var(--zg-sp-1) 0 0; max-width: 24em; font-size: var(--zg-fs-small); line-height: 1.5; color: var(--zg-muted-strong); }
+  .lt-chapter__cta { align-self: flex-start; }
+  .lt-chapter__status { margin: var(--zg-sp-2) 0 0; max-width: 26em; font-size: var(--zg-fs-small); line-height: 1.45; font-weight: 600; color: var(--zg-purple-deep); }
+  .lt-chapter__draft { margin: var(--zg-sp-1) 0 0; font-size: var(--zg-fs-xs); font-style: italic; color: var(--zg-muted-strong); }
+  /* Segundo capítulo: identidad propia (rosa cálido, trama de corazones en lugar de puntos) para distinguirlo del primero a primera vista */
+  .lt-chapter--two { background: var(--zg-rose); }
+  .lt-chapter--two::before {
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--zg-pink) 42%, transparent) 2.2px, transparent 2.6px);
+    background-size: 21px 21px;
+  }
+  @media (min-width: 640px) { .lt-chapter { padding: var(--zg-sp-8); } }
+  @media (min-width: 900px) { .lt-chapter { padding: var(--zg-sp-8); } }
+
+  /* ── Biblioteca ──────────────────────────────────────────────────────── */
+  .lt-library { margin-top: var(--zg-section-gap); }
+  .lt-library__head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px var(--zg-sp-4); margin-bottom: var(--zg-sp-4); }
+  .lt-library__count { margin: 0; font-size: var(--zg-fs-small); color: var(--zg-muted-strong); }
+
+  /* Biblioteca compacta: cada colección es una tarjeta con la MISMA estructura (ilustración · nombre y descripción · cantidad y acción), de unos
+   * 150–180 px de alto. Cambia el ancho (4 + 12 columnas) y el tono, no la altura: ninguna tarjeta es una columna alta y vacía. */
+  .lt-shelf {
+    display: grid; gap: var(--zg-home-gap, 12px); grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "months notes" "hugs reasons" "birthday birthday";
+  }
+  .lt-shelf--new { grid-template-areas: "months notes" "hugs reasons" "birthday new"; }
+  .lt-shelf > * { min-width: 0; }
+  /* ≥ 1000: 6 columnas — tres tarjetas arriba (2 columnas cada una) y dos abajo (3 columnas cada una); nunca una columna alta y vacía */
+  @media (min-width: 1000px) {
+    .lt-shelf {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-areas: "months months notes notes hugs hugs" "reasons reasons reasons birthday birthday birthday";
+    }
+    .lt-shelf--new { grid-template-areas: "months months notes notes hugs hugs" "reasons reasons reasons birthday birthday birthday" "new new new new new new"; }
+  }
+  .lt-coll--months { grid-area: months; } .lt-coll--notes { grid-area: notes; }
+  .lt-coll--hugs { grid-area: hugs; } .lt-coll--reasons { grid-area: reasons; } .lt-coll--birthday { grid-area: birthday; } .lt-coll--new { grid-area: new; }
+
+  .lt-coll {
+    --lt-fg: var(--zg-ink); --lt-fg-soft: var(--zg-muted-strong); --lt-accent: var(--zg-purple); --lt-chip: var(--zg-white);
+    position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas: "art text" "meta meta" "years years"; column-gap: var(--zg-sp-4); row-gap: var(--zg-sp-3); align-items: start;
+    padding: var(--zg-sp-5); border-radius: var(--lt-r); color: var(--lt-fg); overflow: clip; isolation: isolate;
+    transition: transform var(--zg-dur) var(--zg-ease), box-shadow var(--zg-dur) var(--zg-ease);
+  }
+  .lt-coll:hover { transform: translateY(-2px); box-shadow: var(--zg-shadow-1); }
+  .lt-coll:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: 3px; }
+  .lt-coll__art { grid-area: art; display: flex; align-items: flex-start; justify-content: center; min-width: 56px; color: var(--lt-accent); }
+  .lt-ico { width: 56px; height: 56px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .lt-ico .f { fill: currentColor; stroke: none; }
+  .lt-ico .a { color: var(--zg-pink); }
+  .lt-ico .t { fill: currentColor; stroke: none; font-family: var(--zg-font-display); font-weight: 600; font-size: 17px; }
+  .lt-hundred { font-family: var(--zg-font-display); font-style: italic; font-weight: 600; font-size: 2.5rem; line-height: 1; letter-spacing: -0.04em; color: var(--zg-pink); }
+  .lt-coll__text { grid-area: text; display: grid; gap: 4px; align-self: start; }
+  .lt-coll__title { font-size: clamp(1.1875rem, 1.05rem + 0.6vw, 1.5rem); line-height: 1.12; letter-spacing: -0.008em; color: inherit; font-variant-numeric: lining-nums; }
+  .lt-coll__desc { margin: 0; font-size: var(--zg-fs-small); line-height: 1.45; color: var(--lt-fg-soft); }
+  .lt-coll__meta { grid-area: meta; display: flex; align-items: center; justify-content: space-between; gap: var(--zg-sp-2); flex-wrap: wrap; align-self: end; }
+  .lt-coll__count { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: 999px; background: var(--lt-chip); font-size: var(--zg-fs-xs); font-weight: 600; color: var(--lt-fg); white-space: nowrap; }
+  .lt-coll__read { margin-left: 6px; font-weight: 500; color: var(--lt-fg-soft); }
+  .lt-coll__years { grid-area: years; margin: 0; font-size: var(--zg-fs-xs); line-height: 1.3; color: var(--lt-fg-soft); }
+  .lt-coll__go { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; font-size: var(--zg-fs-small); font-weight: 600; color: var(--lt-accent); }
+  .lt-coll__go .zg-icon { width: 16px; height: 16px; transition: transform var(--zg-dur-fast) var(--zg-ease); }
+  .lt-coll:hover .lt-coll__go .zg-icon { transform: translateX(3px); }
+
+  /* Identidades: morado profundo · lavanda · blanco con filete · rosa suave · rosa acento · marfil con filete */
+  .lt-coll--deep { --lt-fg: var(--zg-white); --lt-fg-soft: color-mix(in srgb, var(--zg-white) 82%, transparent); --lt-accent: var(--zg-lavender); --lt-chip: color-mix(in srgb, var(--zg-white) 16%, transparent); background: var(--zg-purple-deep); }
+  .lt-coll--deep .lt-ico .a { color: var(--zg-pink); }
+  .lt-coll--lavender { background: var(--zg-lavender); --lt-accent: var(--zg-purple-deep); }
+  .lt-coll--white { background: var(--zg-white); --lt-accent: var(--zg-purple); --lt-chip: var(--zg-lavender-soft); box-shadow: inset 0 0 0 1px var(--zg-border), inset 0 0 0 7px var(--zg-white), inset 0 0 0 8px var(--zg-border); }
+  .lt-coll--white:hover { box-shadow: inset 0 0 0 1px var(--zg-border), inset 0 0 0 7px var(--zg-white), inset 0 0 0 8px var(--lt-line-soft), var(--zg-shadow-1); }
+  .lt-coll--rose { background: var(--zg-rose); --lt-accent: var(--zg-purple-deep); }
+  .lt-coll--pink { background: var(--zg-pink-soft); --lt-accent: var(--zg-purple-deep); --lt-chip: color-mix(in srgb, var(--zg-white) 70%, transparent); }
+  .lt-coll--paper { background: var(--lt-paper); --lt-accent: var(--zg-purple); --lt-chip: var(--zg-lavender-soft); box-shadow: inset 0 0 0 1px var(--lt-paper-edge), inset 0 0 0 7px var(--lt-paper), inset 0 0 0 8px var(--lt-paper-edge); }
+  .lt-coll--paper:hover { box-shadow: inset 0 0 0 1px var(--lt-paper-edge), inset 0 0 0 7px var(--lt-paper), inset 0 0 0 8px var(--lt-line-soft), var(--zg-shadow-1); }
+  .lt-coll--white, .lt-coll--paper { padding: calc(var(--zg-sp-5) + 6px); }
+
+  @media (min-width: 1000px) {
+    /* «Cartas nuevas» ocupa todo el ancho: una sola fila baja */
+    .lt-coll--new { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto; grid-template-areas: "art text meta"; align-items: center; }
+    .lt-coll--new .lt-coll__meta { flex-wrap: nowrap; gap: var(--zg-sp-6); }
+  }
+  @media (max-width: 559px) {
+    .lt-shelf { grid-template-columns: minmax(0, 1fr); grid-template-areas: "months" "notes" "hugs" "reasons" "birthday"; }
+    .lt-shelf--new { grid-template-areas: "months" "notes" "hugs" "reasons" "birthday" "new"; }
+    .lt-coll { padding: var(--zg-sp-4) var(--zg-sp-5); column-gap: var(--zg-sp-3); row-gap: var(--zg-sp-2); }
+    .lt-coll--white, .lt-coll--paper { padding: calc(var(--zg-sp-4) + 6px) calc(var(--zg-sp-5) + 6px); }
+    .lt-ico { width: 48px; height: 48px; }
+    .lt-coll__art { min-width: 48px; }
+  }
+
+  /* Nota honesta (sin esquema de cartas nuevas) */
+  .lt-library__note { display: flex; align-items: center; gap: var(--zg-sp-2); margin: var(--zg-sp-4) 0 0; font-size: var(--zg-fs-xs); color: var(--zg-muted-strong); }
+  .lt-library__note .zg-icon { width: 16px; height: 16px; color: var(--zg-pink); }
+}

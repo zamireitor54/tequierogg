@@ -8,3 +8,51 @@ node_modules/
 DS_Store
 /.history
 /.idea/
+tests/e2e/.out/
+
+docs/private/
+# Comprimidos: pueden llevar dentro una copia entera del proyecto, con claves y la grabacion.
+*.rar
+*.7z
+*.zip
+# TODO LO PRIVADO vive aqui (grabacion, carta, fotos, correcciones, textos sin aprobar). El repositorio es publico: nunca se versiona.
+/private/
+# Borradores sueltos fuera de private/: tampoco se versionan.
+content-drafts/
+# El documento con los textos del segundo capitulo (si se copia al proyecto) tampoco entra.
+*607_Mensajes*
+ZAMGE_2.0_Mision_Final*
+# VOZ y grabaciones privadas: originales, derivados y transcripciones. Nunca se versionan ni se publican.
+# (Si algún día hace falta un audio público y autorizado, se añade explícitamente con `git add -f` y se documenta.)
+VOZ CARTA VOZ.mp3
+VOZ*.*
+*.mp3
+*.m4a
+*.aac
+*.wav
+*.flac
+*.ogg
+*.opus
+*.mkv
+*.mp4
+*.mov
+*.webm
+*.srt
+*.vtt
+*.transcripcion.*
+*.transcript.*
+transcripciones/
+privado/
+# Excepción exacta: los guiones SQL de la voz privada no contienen audio ni textos y sí se versionan.
+!sql/voz-privada.sql
+!sql/voz-privada-rollback.sql
+
+# Salidas generadas (pruebas, herramientas, sitio publicable y exportaciones). Se regeneran; nunca se versionan.
+.artifacts/
+dist/
+
+# Herramientas de despliegue (enlace local al proyecto; nunca al repositorio)
+.vercel/
+supabase/.temp/
+# Suscripciones push reales: viven en Supabase (tabla con dueño); el archivo local es solo un respaldo privado.
+data/push-subscriptions.json

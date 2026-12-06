@@ -1,0 +1,262 @@
+/* Recuerdos 2.0 — editor embebible de un recuerdo (Misión 03.1). Ver docs/gallery-architecture.md, «Editor del recuerdo».
+ *
+ * Lo crea createMemoryEditor (app/gallery/form.js) y lo aloja el panel del visor (o, con el mismo motor, el diálogo «Editar recuerdo»).
+ * Dos piezas: `.gf-editor` (los campos, va dentro de la zona con scroll de quien lo aloja) y `.gf-editfoot` (Cancelar | Guardar
+ * cambios + aviso de estado, va FUERA del scroll para que siempre se vea). Reutiliza las clases gf- del formulario aprobado
+ * (campos, combobox, avisos, casilla); aquí solo está lo propio del editor. Todos los selectores cuelgan de `.gf-editor` / `.gf-editfoot`
+ * (más específicos que form.css, que se carga después) y no dependen de `.gf-dialog`: dentro del panel no hay diálogo del formulario.
+ *
+ * Quien lo aloja puede ajustar con variables: --pe-pad-x (relleno lateral del pie, 18px), --pe-pad-bottom (relleno inferior del
+ * pie, 12px; en la hoja móvil: calc(8px + var(--zg-safe-bottom))), --pe-msg-max (tope de la altura del mensaje, 15rem).
+ * Todo dentro de @layer views. Sin !important. */
+@layer views {
+  .gf-editor,
+  .gf-editfoot {
+    /* Las variables de color de los campos viven en .gf-dialog en form.css: aquí se repiten para que el editor funcione fuera de un diálogo. */
+    --gf-danger: var(--zg-danger);
+    --gf-input-border: color-mix(in srgb, var(--zg-muted) 45%, var(--zg-white));
+    color: var(--zg-ink);
+    font-family: var(--zg-font-ui);
+  }
+  .gf-editor [hidden],
+  .gf-editfoot [hidden] { display: none; }
+
+  /* ── Campos ───────────────────────────────────────────────────────────────────────────────── */
+  .gf-editor {
+    --pe-fs: 14.5px;          /* 16 px en táctil: iOS no acerca la pantalla al enfocar */
+    --pe-input-h: 44px;
+    --pe-msg-max: 15rem;
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    font-size: 14px;
+    /* El ancho REAL del contenedor (panel de escritorio, hoja móvil o diálogo) decide la composición, no el de la ventana. */
+    container: gfed / inline-size;
+  }
+  .gf-editor:focus { outline: none; }
+  @media (pointer: coarse), (max-width: 767.98px) { .gf-editor { --pe-fs: 16px; } }
+
+  .gf-editor__title { margin: 0 0 16px; font-family: var(--zg-font-display); font-size: 22px; font-weight: 600; line-height: 1.2; color: var(--zg-ink); }
+
+  .gf-editor .gf-ed-fields { display: flex; flex-direction: column; gap: 14px; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .gf-editor .gf-field { gap: 6px; }
+  .gf-editor .gf-label { font-size: 13px; font-weight: 500; }
+  .gf-editor .gf-input { min-height: var(--pe-input-h); font-size: var(--pe-fs); }
+  /* Botón de desplegar sugerencias: ocupa TODO el alto del campo (44 px táctiles; en form.css queda a 1 px del borde = 42 px). */
+  .gf-editor .gf-input__action { top: 0; right: 0; bottom: 0; border-radius: 0 var(--zg-r-control) var(--zg-r-control) 0; }
+  .gf-editor .gf-help { font-size: 12px; }
+  .gf-editor .gf-error { font-size: 12px; }
+
+  /* Fecha y lugar: en columna dentro del panel; lado a lado cuando el contenedor es ancho (diálogo). */
+  .gf-editor .gf-ed-row2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  @container gfed (min-width: 480px) { .gf-editor .gf-ed-row2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* Mensaje de altura adaptable: el contenedor replica el texto (pseudoelemento invisible, en la misma celda) y crece con él hasta
+   * el tope; después el textarea hace scroll interno. Sin medir en JS, sin saltos del scroll y sin observadores. */
+  .gf-editor .gf-autogrow { display: grid; }
+  .gf-editor .gf-autogrow::after,
+  .gf-editor .gf-autogrow > textarea {
+    grid-area: 1 / 1;
+    box-sizing: border-box;
+    min-height: 88px;
+    max-height: var(--pe-msg-max);
+    margin: 0;
+    padding: 11px 14px;
+    font: inherit;
+    font-size: var(--pe-fs);
+    line-height: 1.5;
+    letter-spacing: normal;
+  }
+  .gf-editor .gf-autogrow::after {
+    content: attr(data-replicated-value) " ";
+    border: 1px solid transparent;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .gf-editor .gf-autogrow > textarea { overflow-y: auto; resize: none; overscroll-behavior: contain; }
+
+  /* ── Ubicación geográfica: fila compacta ──────────────────────────────────────────────────── */
+  .gf-editor .gf-ed-loc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    min-width: 0;
+    padding: 8px 8px 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: var(--zg-lavender);
+  }
+  .gf-editor .gf-ed-loc.is-set { border-color: color-mix(in srgb, var(--zg-purple) 28%, transparent); }
+  .gf-editor .gf-ed-loc__icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--zg-white); color: var(--zg-purple); }
+  .gf-editor .gf-ed-loc__icon .zg-icon { width: 20px; height: 20px; }
+  .gf-editor .gf-ed-loc.is-set .gf-ed-loc__icon { background: var(--zg-purple); color: var(--zg-white); }
+  .gf-editor .gf-ed-loc__text { display: flex; flex: 1 1 0; flex-direction: column; gap: 1px; min-width: 0; }
+  .gf-editor .gf-ed-loc__title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .gf-editor .gf-ed-loc__sub { font-size: 12px; line-height: 1.35; color: var(--zg-muted-strong); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .gf-editor .gf-ed-loc__actions { display: flex; flex: none; align-items: center; gap: 6px; }
+  .gf-editor .gf-ed-loc__pick { min-height: 44px; padding-inline: 14px; font-size: 13.5px; font-family: var(--zg-font-ui); }
+  .gf-editor .gf-ed-loc__clear { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 10px; color: var(--zg-muted-strong); }
+  .gf-editor .gf-ed-loc__clear:hover { background: var(--zg-white); color: var(--zg-ink); }
+  .gf-editor .gf-ed-loc__clear .zg-icon { width: 18px; height: 18px; }
+  .gf-editor .gf-ed-loc__clear:focus-visible,
+  .gf-editor .gf-ed-loc__pick:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: 1px; }
+  /* Etiqueta del botón: larga («Cambiar ubicación») si cabe o si hay punto; corta («Elegir») cuando no hay punto y el espacio es poco. */
+  .gf-editor .gf-ed-loc__short { display: inline; }
+  .gf-editor .gf-ed-loc__long { display: none; }
+  .gf-editor .gf-ed-loc.is-set .gf-ed-loc__short { display: none; }
+  .gf-editor .gf-ed-loc.is-set .gf-ed-loc__long { display: inline; }
+  @container gfed (min-width: 400px) {
+    .gf-editor .gf-ed-loc__short { display: none; }
+    .gf-editor .gf-ed-loc__long { display: inline; }
+  }
+  /* Con punto y poco ancho: texto arriba, botones abajo (a lo ancho), para que el nombre del lugar no se corte. */
+  @container gfed (max-width: 399.98px) {
+    .gf-editor .gf-ed-loc.is-set .gf-ed-loc__actions { flex: 1 0 100%; }
+    .gf-editor .gf-ed-loc.is-set .gf-ed-loc__pick { flex: 1; }
+  }
+
+  /* ── Pie: Cancelar | Guardar cambios (+ aviso de estado) ──────────────────────────────────── */
+  .gf-editfoot {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 12px var(--pe-pad-x, 18px) var(--pe-pad-bottom, 12px);
+    border-top: var(--zg-line);
+    background: var(--zg-white);
+  }
+  .gf-editfoot .gf-banner { margin: 0; padding: 10px 12px; font-size: 12.5px; }
+  .gf-editfoot .gf-banner__title { font-size: 13.5px; }
+  .gf-editfoot__actions { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 8px; }
+  .gf-editfoot .zg-btn { min-height: 44px; min-width: 0; padding-inline: 12px; font-family: var(--zg-font-ui); font-size: 14px; }
+  .gf-editfoot[data-phase="done"] .gf-editfoot__actions { grid-template-columns: minmax(0, 1fr); }
+
+  /* ── Región para lectores de pantalla (el #zg-live global queda inerte con un diálogo modal abierto) ── */
+  .gf-editor .gf-ed-sr { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* ── Dentro del diálogo «Editar recuerdo» (el mismo editor, alojado en un <dialog>) ───────── */
+  .gf-dialog .gf-editfoot { --pe-pad-x: 28px; }
+  .gf-dialog .gf-editfoot__actions { display: flex; justify-content: flex-end; }
+  .gf-dialog .gf-editfoot .zg-btn { min-width: 150px; padding-inline: 22px; }
+  .gf-dialog .gf-editfoot[data-phase="done"] .zg-btn { min-width: 150px; }
+  @media (max-width: 767.98px) {
+    .gf-dialog .gf-editfoot { --pe-pad-x: 16px; --pe-pad-bottom: calc(8px + var(--zg-safe-bottom)); }
+    .gf-dialog .gf-editfoot__actions { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); }
+    .gf-dialog .gf-editfoot .zg-btn { min-width: 0; padding-inline: 12px; }
+  }
+  /* ── Álbum o carpeta, «Crear álbum» y «Crear lugar» (compartidos por el editor y «Añadir recuerdo») ──────────────────────────
+   * Clases propias (gf-album*, gf-newalb*, gf-pill, gf-reuse*, gf-suggest__item--create): no cuelgan de .gf-editor para valer también
+   * en el diálogo «Añadir recuerdo». form.css se carga después: los selectores que compiten con él llevan más especificidad. */
+  .gf-albfield[hidden] { display: none; }
+
+  /* Selector compacto: carpeta lineal a la izquierda y acción lavanda (la flecha) a la derecha. El campo es de solo lectura: toda la
+   * caja abre la lista (en el móvil no sube el teclado). */
+  .gf-input-wrap.gf-album__wrap .gf-input { padding-left: 42px; cursor: pointer; text-overflow: ellipsis; }
+  .gf-album__lead { color: var(--zg-purple); }
+  .gf-album__lead .zg-icon { width: 18px; height: 18px; }
+  .gf-albfield .gf-input__action.gf-album__toggle {
+    top: 0; right: 0; bottom: 0;
+    width: 46px; min-width: 46px;
+    border: 1px solid var(--gf-input-border, var(--zg-border));
+    border-radius: 0 var(--zg-r-control) var(--zg-r-control) 0;
+    background: var(--zg-lavender);
+    color: var(--zg-purple-deep);
+  }
+  .gf-albfield .gf-input__action.gf-album__toggle:hover { background: color-mix(in srgb, var(--zg-lavender) 70%, var(--zg-purple) 14%); color: var(--zg-purple-deep); }
+  .gf-album__wrap input { text-overflow: ellipsis; }   /* «Nuevo álbum: …» largo: puntos suspensivos, no un corte seco bajo el botón */
+  .gf-album__opt { justify-content: flex-start; gap: 10px; }
+  .gf-album__opt .gf-suggest__text { flex: 1 1 auto; }
+  .gf-album__opt .gf-album__optico { width: 18px; height: 18px; color: var(--zg-purple); }
+  .gf-album__opt .gf-album__check { width: 16px; height: 16px; color: var(--zg-purple); }
+  .gf-album__opt[data-current="true"] .gf-suggest__text { font-weight: 600; }
+  .gf-album__retry { display: inline; padding: 0; border: 0; background: none; color: var(--zg-purple); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+  /* Acciones lavanda: «Crear álbum» y «Usar la ubicación de…» (píldora de texto púrpura sobre lavanda). */
+  .gf-pill,
+  .gf-newalb__open {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 8px;
+    max-width: 100%;
+    min-height: 40px;
+    box-sizing: border-box;
+    padding: 6px 14px 6px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--zg-lavender);
+    color: var(--zg-purple);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--zg-dur-fast) var(--zg-ease);
+  }
+  .gf-pill:hover,
+  .gf-newalb__open:hover { background: color-mix(in srgb, var(--zg-lavender) 70%, var(--zg-purple) 14%); }
+  .gf-pill:focus-visible,
+  .gf-newalb__open:focus-visible,
+  .gf-newalb__go:focus-visible,
+  .gf-newalb__cancel:focus-visible,
+  .gf-album__retry:focus-visible { outline: 2px solid var(--zg-purple); outline-offset: 2px; }
+  .gf-pill .zg-icon,
+  .gf-newalb__open .zg-icon { width: 18px; height: 18px; flex: none; }
+  .gf-reuse__text { min-width: 0; overflow-wrap: anywhere; }
+  .gf-reuse-row { display: flex; min-width: 0; }
+  .gf-reuse-row[hidden] { display: none; }
+  @media (pointer: coarse) {
+    .gf-pill,
+    .gf-newalb__open { min-height: 44px; }
+    .gf-album__retry { display: inline-flex; align-items: center; min-height: 44px; }
+  }
+
+  /* «Crear álbum» en línea: un campo corto + «Crear» (+ cancelar). */
+  .gf-newalb { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .gf-newalb[hidden],
+  .gf-newalb__panel[hidden] { display: none; }
+  .gf-newalb__panel { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .gf-newalb__fields { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+  .gf-newalb__input { flex: 1 1 0; min-width: 0; width: auto; }
+  .gf-newalb__go,
+  .gf-newalb__cancel { flex: none; box-sizing: border-box; min-height: 44px; border: 0; cursor: pointer; font: inherit; }
+  .gf-newalb__go { padding: 0 18px; border-radius: var(--zg-r-control); background: var(--zg-purple); color: var(--zg-white); font-size: 14px; font-weight: 600; }
+  .gf-newalb__go:hover { background: var(--zg-purple-deep); }
+  .gf-newalb__cancel { display: grid; place-items: center; width: 44px; border-radius: var(--zg-r-control); background: none; color: var(--zg-muted-strong); }
+  .gf-newalb__cancel:hover { background: var(--zg-lavender); color: var(--zg-ink); }
+  .gf-newalb__cancel .zg-icon { width: 18px; height: 18px; }
+
+  /* «Crear “Lugar”»: última opción de la lista, lavanda con icono de ubicación y texto púrpura (≥ 44 px táctiles). */
+  .gf-suggest .gf-suggest__item--create {
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 44px;
+    margin-top: 4px;
+    background: var(--zg-lavender);
+    color: var(--zg-purple);
+    font-weight: 600;
+  }
+  .gf-suggest .gf-suggest__item--create .zg-icon { width: 18px; height: 18px; color: var(--zg-purple); }
+  .gf-suggest .gf-suggest__item--create .gf-suggest__text { white-space: normal; overflow-wrap: anywhere; }
+  .gf-suggest .gf-suggest__item--create[aria-selected="true"],
+  .gf-suggest .gf-suggest__item--create:hover { background: color-mix(in srgb, var(--zg-lavender) 70%, var(--zg-purple) 14%); box-shadow: inset 0 0 0 2px var(--zg-purple); }
+
+  /* Diálogo «Editar recuerdo»: autor original y fecha de subida (solo lectura, discretos). */
+  .gf-editphoto__meta { font-size: 12px; line-height: 1.35; }
+}

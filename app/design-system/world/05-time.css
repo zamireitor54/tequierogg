@@ -1,0 +1,91 @@
+/* Nuestro tiempo juntos (/tiempo) · composición editorial en una columna de lectura (variante `read`): tiempo total en grande, reloj en vivo,
+ * próximos aniversarios y, solo si existen, fotos de nuestras fechas especiales. Prefijo wt-. Las cifras reutilizan wd-n / wd-sep de las tarjetas. */
+@layer views {
+  .wt { padding-block: var(--zg-sp-3) var(--zg-sp-8); }
+  .wt [hidden] { display: none; }
+  .wt .zg-icon { width: 20px; height: 20px; }
+
+  .wt-head { display: flex; align-items: flex-start; gap: var(--zg-sp-2); padding-block: var(--zg-sp-2) var(--zg-sp-4); }
+  .wt-back { margin-top: 2px; margin-left: -8px; }
+  .wt-title { font-size: clamp(1.875rem, 1.3rem + 2.6vw, 2.875rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.014em; text-wrap: balance; }
+  .wt-title em { font-style: italic; font-weight: 500; color: var(--zg-purple); }
+  .wt-sub { margin-top: 4px; font-size: var(--zg-fs-small); line-height: 1.45; color: var(--zg-muted-strong); }
+
+  /* Panel principal: rosa suave, cifras de Playfair y el reloj en celdas blancas */
+  .wt-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--zg-sp-4);
+    padding: 28px var(--zg-sp-4) var(--zg-sp-6);
+    border-radius: var(--zg-r-panel);
+    background: var(--zg-rose);
+    text-align: center;
+  }
+  .wt-hero .wt-hero__heart { width: 22px; height: 22px; color: var(--zg-pink); fill: currentColor; }
+  .wt-headline { font-size: clamp(1.0625rem, 0.95rem + 0.6vw, 1.375rem); font-style: italic; font-weight: 500; line-height: 1.3; color: var(--zg-purple-deep); }
+  .wt-big { justify-content: center; margin-top: 0; }
+  .wt-big .wd-n b { font-size: clamp(3rem, 1.6rem + 6.4vw, 5.75rem); }
+  .wt-big .wd-n i { font-size: clamp(1.125rem, 0.95rem + 0.8vw, 1.625rem); }
+  .wt-big .wd-sep { font-size: clamp(1rem, 0.9rem + 0.6vw, 1.5rem); }
+
+  .wt-clock { display: flex; align-items: center; justify-content: center; gap: var(--zg-sp-2); width: 100%; margin-top: var(--zg-sp-2); }
+  .wt-tile {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    max-width: 156px;
+    padding: 12px var(--zg-sp-2) 10px;
+    border: var(--zg-line);
+    border-radius: var(--zg-r-card);
+    background: var(--zg-white);
+  }
+  .wt-tile__v { font-family: var(--zg-font-display); font-size: clamp(1.875rem, 1.3rem + 2.8vw, 3rem); font-weight: 600; line-height: 1.05; font-variant-numeric: lining-nums tabular-nums; color: var(--zg-ink); }
+  .wt-tile__l { font-size: var(--zg-fs-xs); color: var(--zg-muted-strong); }
+  .wt-clock__sep { font-family: var(--zg-font-display); font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem); line-height: 1; color: var(--zg-pink); }
+  .wt-totals { font-size: var(--zg-fs-small); line-height: 1.4; color: var(--zg-muted-strong); font-variant-numeric: lining-nums; }
+
+  /* Bloques: próximos aniversarios y fotos */
+  .wt-block { margin-top: var(--zg-sp-8); }
+  .wt-block__title { margin-bottom: var(--zg-sp-3); font-size: var(--zg-fs-section); line-height: 1.2; }
+
+  .wt-events { display: grid; gap: 10px; }
+  .wt-ev { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: var(--zg-line); border-radius: var(--zg-r-card); background: var(--zg-white); }
+  .wt-ev__date { display: grid; place-content: center; flex: none; gap: 3px; width: 56px; height: 56px; border-radius: 14px; background: var(--zg-lavender); color: var(--zg-purple-deep); text-align: center; line-height: 1; }
+  .wt-ev__date b { font-family: var(--zg-font-display); font-size: 1.5rem; font-weight: 600; font-variant-numeric: lining-nums; }
+  .wt-ev__date i { font-size: 0.6875rem; font-style: normal; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+  .wt-ev--annual .wt-ev__date { background: var(--zg-purple); color: var(--zg-white); }
+  .wt-ev__text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+  .wt-ev__text strong { font-family: var(--zg-font-display); font-size: 1.0625rem; font-weight: 600; line-height: 1.25; }
+  .wt-ev__text small { font-size: 0.75rem; line-height: 1.4; color: var(--zg-muted-strong); }
+  .wt-ev__when { flex: none; padding: 6px 12px; border-radius: 999px; background: var(--zg-lavender); font-size: 0.75rem; font-weight: 600; white-space: nowrap; color: var(--zg-purple-deep); }
+  .wt-ev--today { border-color: var(--zg-pink); background: color-mix(in srgb, var(--zg-rose) 55%, var(--zg-white)); }
+  .wt-ev--today .wt-ev__when { background: var(--zg-purple); color: var(--zg-white); }
+
+  .wt-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--zg-sp-3); }
+  .wt-photo { display: block; color: inherit; }
+  .wt-photo__frame { display: block; aspect-ratio: 1; overflow: hidden; border-radius: 14px; background: var(--zg-lavender); }
+  .wt-photo__frame img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transition: transform var(--zg-dur) var(--zg-ease); }
+  @media (hover: hover) { .wt-photo:hover .wt-photo__frame img { transform: scale(1.03); } }
+  .wt-photo__cap { display: flex; flex-direction: column; margin-top: 6px; }
+  .wt-photo__cap strong { font-size: 0.8125rem; font-weight: 500; line-height: 1.3; }
+  .wt-photo__cap small { font-size: 0.6875rem; color: var(--zg-muted-strong); }
+
+  /* Móvil estrecho: la etiqueta «En N días» baja bajo el texto en vez de comerle el ancho al título */
+  @media (max-width: 419px) {
+    .wt-ev { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; column-gap: 14px; row-gap: 8px; }
+    .wt-ev__date { grid-row: 1; }
+    .wt-ev__when { grid-column: 2; justify-self: start; }
+  }
+  @media (min-width: 640px) {
+    .wt-hero { padding: 36px var(--zg-sp-8) var(--zg-sp-8); gap: var(--zg-sp-5); }
+    .wt-photos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1024px) {
+    .wt { padding-block: var(--zg-sp-6) 56px; }
+    .wt-head { padding-bottom: var(--zg-sp-6); }
+  }
+}
